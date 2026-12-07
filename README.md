@@ -24,7 +24,8 @@ a small mouse picture next to the pointer shows what each button casts there, fo
 Clicks pass through it. It only looks under the mouse while the option is on.
 _Tooltip size_ sets its size, apart from the panel's _Window size_.
 _Button names only_ swaps the mouse picture for short lines such as _Left: Flash Heal_.
-Works with HealBot Continued: turn off HealBot's own tooltip to use this one (or keep theirs).
+Tested with the default Blizzard unit frames and HealBot Continued. With HealBot Continued, turn off
+HealBot's own tooltip to use this one (or keep theirs).
 With _Only when a button casts something_ (on by default), it hides when the keys you hold only give
 Target and Open Menu: hold a modifier and it appears with your casts.
 

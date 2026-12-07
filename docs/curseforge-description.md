@@ -29,7 +29,8 @@ Built for **WoW Forever**.
 ### Tooltip over unit frames (optional)
 - Point at a party, raid or target frame: a tooltip next to the pointer shows what each mouse button casts there.
 - Show it as a small mouse picture, or as short lines such as *Left: Flash Heal*.
-- Works with **HealBot Continued**: turn off HealBot's tooltip to use this one.
+- **Tested with the default Blizzard unit frames and HealBot Continued.**
+  With HealBot Continued, turn off HealBot's own tooltip to use this one.
 - Clicks pass straight through it.
 - It can stay hidden until you hold a modifier that has real casts.
 

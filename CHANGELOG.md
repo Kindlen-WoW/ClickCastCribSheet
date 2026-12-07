@@ -7,6 +7,7 @@ A smaller tooltip over unit frames, for those who like less.
 ### New
 
 - _Button names only_ option: the tooltip shows lines like _Left: Flash Heal_
+- Tested with the default Blizzard unit frames and HealBot Continued
 
 ### Changes
 
