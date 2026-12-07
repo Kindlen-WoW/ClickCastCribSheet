@@ -832,6 +832,33 @@ test("after Edit, closing settings does not leave the Escape menu open", functio
     menu:Hide()
 end)
 
+test("Edit from the gear menu works while Options is open", function()
+    local settings = _G.SettingsPanel or CreateFrame("Frame", "SettingsPanel", UIParent)
+    local menu = _G.GameMenuFrame or CreateFrame("Frame", "GameMenuFrame", UIParent)
+    menu:Hide()
+    settings:Show() -- our Options page is open
+    fake.opened = {}
+    local seenShown
+    local oldOpen = Settings.OpenToCategory
+    Settings.OpenToCategory = function(id) seenShown = settings:IsShown(); oldOpen(id) end
+    GearMenu():Click("Edit Key Bindings")
+    Settings.OpenToCategory = oldOpen
+    eq(fake.opened[1], 99, "key bindings asked for")
+    eq(seenShown, false, "settings closed first, so the game does not ignore it")
+    ok(not menu:IsShown(), "no Escape menu")
+
+    settings:Show()
+    local opened, settingsWhenOpened = 0, nil
+    local oldToggle = ClickBindingFrame_Toggle
+    ClickBindingFrame_Toggle = function() opened = opened + 1; settingsWhenOpened = settings:IsShown() end
+    GearMenu():Click("Edit Click Casting")
+    ClickBindingFrame_Toggle = oldToggle
+    eq(opened, 1, "click casting opened")
+    eq(settingsWhenOpened, false, "settings closed first")
+    settings:Hide(); menu:Hide()
+    ns.editSession = nil
+end)
+
 test("the spell being cast lights up, then goes back", function()
     SetProfile()
     ns.db.footerSide = "BOTTOM"

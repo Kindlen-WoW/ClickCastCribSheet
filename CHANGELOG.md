@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.9]
+
+Edit buttons work while Options is open.
+
+### Fixes
+
+- _Edit Click Casting_ and _Edit Key Bindings_ now open while Options is open
+
 ## [0.7.8]
 
 The first public release: learn your click casts and key bindings.

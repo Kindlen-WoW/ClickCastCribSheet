@@ -399,11 +399,23 @@ function ns:ScrollList(by)
     self:UpdatePanel()
 end
 
+-- The game ignores a request to open Key Bindings or Click Casting while its Settings window is
+-- already open (for example on our Options page). Close Settings first; it saves as it closes.
+-- Returns false if Settings would not close.
+function ns:CloseSettingsFirst()
+    local s = _G.SettingsPanel
+    if not (s and s:IsShown()) then return true end
+    HideUIPanel(s)
+    if s:IsShown() then s:Hide() end
+    return not s:IsShown()
+end
+
 -- Same as the macro "/run ClickBindingFrame_Toggle()". The window updates our list when it saves.
 function ns:OpenClickCastSetup()
     if InCombatLockdown() then
         return self:Print("You cannot change click casts in combat.")
     end
+    self:CloseSettingsFirst()
     if ClickBindingFrame_Toggle then
         ClickBindingFrame_Toggle()
         self:BeginEditSession("clicks")

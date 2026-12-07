@@ -286,6 +286,7 @@ end
 
 function ns:OpenOptions()
     if InCombatLockdown() then return self:Print("Options open after combat.") end
+    self:CloseSettingsFirst()
     if category and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(category.GetID and category:GetID() or category.ID)
         self:BeginEditSession("options") -- closing it goes back to the game, not the Escape menu
