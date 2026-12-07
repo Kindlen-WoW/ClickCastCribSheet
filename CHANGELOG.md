@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.11]
+
+The panel no longer blinks with no keys pressed.
+
+### Fixes
+
+- Hidden game spells no longer make the panel blink
+
 ## [0.7.10]
 
 Options, Click Casting and Key Bindings now replace each other.

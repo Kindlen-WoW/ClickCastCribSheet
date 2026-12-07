@@ -117,7 +117,10 @@ function ns:PLAYER_LOGIN()
     self:Print("v" .. self.version .. " loaded. Type /ccc for help.")
 end
 
-function ns:MODIFIER_STATE_CHANGED() self:UpdateHeld() end
+function ns:MODIFIER_STATE_CHANGED(key, down)
+    if self.debug then self:Print("debug: modifier " .. tostring(key) .. " " .. tostring(down)) end
+    self:UpdateHeld()
+end
 function ns:SPELLS_CHANGED()
     self:RefreshBindings()
     self:KeybindsChanged()
@@ -186,6 +189,9 @@ function ns:Slash(msg)
         self:SetScale(1)
         self:ApplyPanelSettings()
         self:Print("Panel moved back to the middle.")
+    elseif cmd == "debug" then
+        self.debug = not self.debug
+        self:Print("Debug messages " .. (self.debug and "on. /ccc debug again to stop." or "off."))
     elseif cmd == "refresh" then
         self:RefreshBindings()
         self:Print(#self.bindings .. " click casts found.")

@@ -878,6 +878,20 @@ test("Edit Key Bindings works while Click Casting is open", function()
     ns.editSession = nil
 end)
 
+test("spells not on any list do not dim the panel", function()
+    SetProfile()
+    ns:RefreshBindings()
+    ns.casting = nil
+    ns:UNIT_SPELLCAST_SUCCEEDED("player", "guid", 999999) -- a hidden server spell
+    eq(ns.casting, nil, "ignored")
+    ns:UNIT_SPELLCAST_START("player", "guid", 999998)
+    eq(ns.casting, nil, "cast-time spell not listed: ignored too")
+    ns:UNIT_SPELLCAST_START("player", "guid", 2061) -- Flash Heal is a click cast
+    ok(ns.casting and ns.casting.spellID == 2061, "listed spell lights up")
+    ns:UNIT_SPELLCAST_STOP("player")
+    eq(ns.casting, nil, "cleared")
+end)
+
 test("the spell being cast lights up, then goes back", function()
     SetProfile()
     ns.db.footerSide = "BOTTOM"

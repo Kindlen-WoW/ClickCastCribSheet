@@ -21,11 +21,33 @@ function ns:IsCastingRow(b)
     return c.name ~= nil and b.name == c.name
 end
 
+-- Is this cast on one of our lists? Spells that are not (hidden server spells, procs, buff
+-- refreshes) must be ignored, or every row would dim for a moment and the panel would blink.
+function ns:IsListedCast(c)
+    local saved = self.casting
+    self.casting = c
+    local found = false
+    for _, list in ipairs({ self.bindings, self.keyItems, self.mouseRows }) do
+        for _, b in ipairs(list or {}) do
+            if self:IsCastingRow(b) then found = true; break end
+        end
+        if found then break end
+    end
+    self.casting = saved
+    return found
+end
+
 function ns:SetCasting(spellID, flash)
     local id = SafeNumber(spellID)
     if not id then return end
     local token = {}
-    self.casting = { spellID = id, name = SpellName(id), token = token, flashing = flash or nil }
+    local c = { spellID = id, name = SpellName(id), token = token, flashing = flash or nil }
+    if not self:IsListedCast(c) then
+        if self.debug then self:Print("debug: ignored cast " .. tostring(c.name) .. " (" .. id .. ")") end
+        return
+    end
+    if self.debug then self:Print("debug: cast " .. tostring(c.name) .. " (" .. id .. ")") end
+    self.casting = c
     self:UpdatePanel()
     if flash and C_Timer and C_Timer.After then
         C_Timer.After(FLASH, function()
