@@ -65,6 +65,7 @@ being a macro index, pet action names.
 | `Panel.lua` | The panel: tabs, scrolling rows, modifier key caps, mouse picture, layout by `footerSide`, bottom bar |
 | `Minimap.lua` | Round C³S minimap button (`db.minimap.hide`, `db.minimap.angle`) |
 | `media/` | In-game textures (`icon.tga`, `minimap.tga`), made by `tools/make_logo.py`. Shipped in the zip |
+| `docs/images/` | **Public** screenshots for the README and CurseForge (raw GitHub URLs). `screenshots/` is private, not in git |
 | `art/` | CurseForge logo (`logo.png` 400x400, `logo-1024.png`). Not shipped |
 | `Options.lua` | Options page: lock, keys+mouse side, per-character show/hide |
 | `tests/ClickCastCribSheet_Tests/` | Test addon for wowless (never install it in the game) |

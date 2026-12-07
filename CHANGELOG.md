@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.7]
+
+The first public beta.
+
+### Changes
+
+- The author is now Kindlen
+
 ## [0.7.6]
 
 Dual spec support, and a narrower Keybinding tab.
