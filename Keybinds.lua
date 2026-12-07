@@ -345,7 +345,7 @@ end
 -- Open the game's Key Bindings settings.
 function ns:OpenKeybindSetup()
     if InCombatLockdown() then return self:Print("You cannot change key bindings in combat.") end
-    self:CloseSettingsFirst()
+    self:CloseEditWindows()
     if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
         Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
         self:BeginEditSession("keys")

@@ -859,6 +859,25 @@ test("Edit from the gear menu works while Options is open", function()
     ns.editSession = nil
 end)
 
+test("Edit Key Bindings works while Click Casting is open", function()
+    local settings = _G.SettingsPanel or CreateFrame("Frame", "SettingsPanel", UIParent)
+    local clicks = _G.ClickBindingFrame or CreateFrame("Frame", "ClickBindingFrame", UIParent)
+    local menu = _G.GameMenuFrame or CreateFrame("Frame", "GameMenuFrame", UIParent)
+    settings:Hide(); menu:Hide()
+    ns:BeginEditSession("clicks")
+    clicks:Show() -- Click Casting is open from our Edit item
+    local oldOpen = Settings.OpenToCategory
+    Settings.OpenToCategory = function(id) settings:Show() end
+    GearMenu():Click("Edit Key Bindings")
+    Settings.OpenToCategory = oldOpen
+    ok(not clicks:IsShown(), "click casting closed")
+    ok(settings:IsShown(), "key bindings stay open")
+    eq(ns.editSession and ns.editSession.kind, "keys", "new session")
+    ok(not menu:IsShown(), "no Escape menu")
+    settings:Hide(); menu:Hide()
+    ns.editSession = nil
+end)
+
 test("the spell being cast lights up, then goes back", function()
     SetProfile()
     ns.db.footerSide = "BOTTOM"

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.10]
+
+Options, Click Casting and Key Bindings now replace each other.
+
+### Fixes
+
+- _Edit Key Bindings_ now opens while Click Casting is open
+
 ## [0.7.9]
 
 Edit buttons work while Options is open.

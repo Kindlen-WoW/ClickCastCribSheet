@@ -399,15 +399,22 @@ function ns:ScrollList(by)
     self:UpdatePanel()
 end
 
--- The game ignores a request to open Key Bindings or Click Casting while its Settings window is
--- already open (for example on our Options page). Close Settings first; it saves as it closes.
--- Returns false if Settings would not close.
-function ns:CloseSettingsFirst()
-    local s = _G.SettingsPanel
-    if not (s and s:IsShown()) then return true end
-    HideUIPanel(s)
-    if s:IsShown() then s:Hide() end
-    return not s:IsShown()
+-- Options, Key Bindings and Click Casting replace each other: close whichever is open first.
+-- The game ignores a request to open one while another is up, and the old edit session's
+-- "skip the way back" hook would hide the new window. A "switch" session keeps the Escape menu
+-- away while the old window closes; the new window starts its own session.
+local function CloseFrame(f)
+    if not (f and f:IsShown()) then return end
+    HideUIPanel(f)
+    if f:IsShown() then f:Hide() end
+end
+
+function ns:CloseEditWindows()
+    local c, s = _G.ClickBindingFrame, _G.SettingsPanel
+    if not ((c and c:IsShown()) or (s and s:IsShown())) then return end
+    self.editSession = { kind = "switch" }
+    CloseFrame(c)
+    CloseFrame(s) -- Settings saves as it closes
 end
 
 -- Same as the macro "/run ClickBindingFrame_Toggle()". The window updates our list when it saves.
@@ -415,7 +422,7 @@ function ns:OpenClickCastSetup()
     if InCombatLockdown() then
         return self:Print("You cannot change click casts in combat.")
     end
-    self:CloseSettingsFirst()
+    self:CloseEditWindows()
     if ClickBindingFrame_Toggle then
         ClickBindingFrame_Toggle()
         self:BeginEditSession("clicks")
