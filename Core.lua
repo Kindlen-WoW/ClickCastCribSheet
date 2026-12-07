@@ -22,11 +22,11 @@ local DEFAULTS = {
     newCharShown = true,   -- panel open for characters not seen before
     tab = "clicks",        -- open tab: "clicks" or "keys"
     keyboardSide = "BOTTOM",   -- Keybinding tab: where the keyboard goes (BOTTOM, TOP, LEFT, RIGHT, NONE)
-    hideVisibleBars = false,
+    hideVisibleBars = false,   -- Keybinding tab: leave out keys whose action bar is on screen
     hoverPopup = false,        -- mouse pop-up next to the pointer over unit frames
     hoverSkipDefaults = true,  -- ...but not when the held keys only give Target / Open Menu
     hoverTextOnly = false,     -- tooltip shows "Left: Flash Heal" lines instead of the mouse picture
-    hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)   -- Keybinding tab: leave out keys whose action bar is on screen
+    hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)
 }
 ns.DEFAULTS = DEFAULTS
 ns.DB_VERSION = 2

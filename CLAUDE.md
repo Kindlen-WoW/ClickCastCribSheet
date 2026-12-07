@@ -38,6 +38,11 @@ a spec change (`specSettleUntil`) so a late profile update is not saved under th
 Checked in game (0.7.6): WoW Forever keeps both specs' click casts in one list; the other spec's spells come
 back as not known, so they show as "not in this spec". The "Other spec" memory is a fallback only.
 
+Cast highlight (`Casting.lua`): the game sends `UNIT_SPELLCAST_*` for hidden spells too (seen in 0.7.10: the
+panel blinked until a real cast). Only spells on our lists may start the cast state (`IsListedCast`), and the
+poller clears it when `UnitCastingInfo`/`UnitChannelInfo` say nothing is cast. Rule: any state an event turns on
+must have a second way back that checks the game, not only the "off" event. `/ccc debug` prints casts and modifiers.
+
 Edit sessions (`Panel.lua`, also used by the Options button): Blizzard's Settings window calls `ToggleGameMenu()` when it closes. After our Edit
 button opens a window, a `GameMenuFrame` OnShow hook hides that menu once.
 
