@@ -1,0 +1,94 @@
+# Click Cast Crib Sheet
+
+A cheat sheet for WoW Forever click casting. It helps you learn your click casts and build muscle memory.
+
+## What it does
+- Reads your click casts from the game (Game Menu > Options > Click Casting).
+- Shows each one: icon, name, and the keys + mouse button for it.
+- Hold Shift, Ctrl or Alt: the list changes as you press.
+  - **Bright, gold:** fires now with the keys you hold.
+  - **Half faded:** still possible. Hold more keys to reach it.
+  - **Almost hidden:** ruled out by the keys you hold.
+- At the bottom: your modifier keys and a mouse picture.
+  - Each mouse button shows what it casts with the keys you hold now.
+  - Each key shows how many more casts you get if you also press it.
+- Updates by itself when you change your click casts.
+- Options window: put the keys and mouse at the bottom, top, left or right, or hide them (list only).
+  Make the window smaller or bigger.
+  Pick which of your characters see the panel. Show or hide the minimap button.
+- A round C³S button on the minimap. Left-click: show or hide. Right-click: options. Drag to move.
+
+## Mouse pop-up over unit frames
+Turn on _Show a mouse pop-up over unit frames_ in Options. Point at a party, raid, target or other unit frame:
+a small mouse picture next to the pointer shows what each button casts there, for the modifiers you hold.
+Clicks pass through it. It only looks under the mouse while the option is on.
+_Pop-up size_ sets its size, apart from the panel's _Window size_.
+With _Only when a button casts something_ (on by default), it hides when the keys you hold only give
+Target and Open Menu: hold a modifier and it appears with your casts.
+
+## Dual spec
+- A click cast for a spell you do not know right now shows greyed, marked _not in this spec_.
+  It never lights up, and the mouse picture shows it in grey.
+- If the game swaps the whole click cast list when you change spec, the addon remembers each spec's list.
+  The other spec's casts show greyed under _Other spec_. Log in to each spec once to fill it in.
+- "Not in this spec" means "not known right now": an untrained spell looks the same.
+
+## Mouse keybinds
+Key bindings on a mouse button or the wheel (for example Shift + Button 4 = a macro) are listed in a
+_Mouse keybinds_ section on both tabs. They are drawn on the mouse pictures as well. On the Click Cast tab they
+are marked _(key)_. Plain left and right click (camera) are left out.
+
+## Keybinding tab
+- **Spells, macros and items:** every key that casts one. This includes keys bound straight to a spell or macro,
+  and action bar keys whose button holds a spell, macro or item.
+- **Changed from the Blizzard default:** standard keys that are not the default (moved, added or cleared).
+- Hold Shift, Ctrl or Alt: matching keys light up, the same as click casts.
+- The default list is built into the addon. If a row is wrong, right-click it: it then counts as the default.
+  `/ccc keydefaults reset` undoes those fixes.
+- A keyboard picture shows what each key does with the modifiers you hold. Keys you press light up blue.
+  Bound keys that are not on the picture (numpad, arrows, mouse wheel) are listed under it.
+- _Hide keys shown on visible action bars_ (Options) lists only keys you cannot see on screen.
+- The gear menu's _Edit Key Bindings_ opens the game's Key Bindings. Closing it takes you back to the game.
+
+## Live input
+- Keys and mouse buttons you press light up blue, and go dark when you let go.
+- Scrolling the wheel to zoom the camera flashes the middle button.
+- Toggle keys say what they will do now, for example _Show Enemy Nameplates Off_ while they are shown.
+  This works for sheathe, nameplates, sound, music and FPS: the toggles the game can report.
+  Autorun and walk/run keep their plain names (the game cannot tell an addon if they are on).
+
+## While you cast
+The spell you are casting lights up blue: its row, its mouse button and its key. Other rows fade.
+When the cast ends, the panel goes back to normal. Instant spells flash for a moment.
+
+## Gear menu
+The gear button at the top right (next to the close button) opens a menu, the same kind as Blizzard's damage
+meter: _Options_, _Edit Click Casting_, _Edit Key Bindings_, _Lock Panel_ and _Hide Panel_.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `/ccc` | Show or hide the panel (for this character) |
+| `/ccc clicks`, `/ccc keys` | Switch tab |
+| `/ccc keydefaults reset` | Undo every "this is the default" fix |
+| `/ccc minimap` | Show or hide the minimap button |
+| `/ccc options` | Open the options window (same as gear menu > _Options_) |
+| `/ccc lock` | Lock or unlock the panel (drag to move) |
+| `/ccc scale <0.5-2>` | Make the panel bigger or smaller |
+| `/ccc reset` | Move the panel back to the middle |
+| `/ccc refresh` | Read your click casts again |
+| `/ccc dump` | Print every click cast in chat |
+| `/ccc edit` | Open the game's Click Casting window (same as gear menu > _Edit Click Casting_) |
+
+## Install
+Unzip `dist/ClickCastCribSheet-<version>.zip` into `World of Warcraft/<game version folder>/Interface/AddOns/`.
+
+## Tests (wowless)
+Same setup as Green Hills Shredder: wowless cloned at `../wowless` and the `wowless` Docker image built.
+```
+tools/wowless.sh
+```
+The test addon is in `tests/`. Do not copy it into the real game.
+
+## License
+MIT. See `LICENSE`.

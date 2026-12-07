@@ -1,0 +1,4 @@
+tools/*.log
+dist/
+screencaps/
+screenshots/

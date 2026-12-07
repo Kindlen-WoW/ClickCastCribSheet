@@ -1,0 +1,726 @@
+-- Click Cast Crib Sheet: the panel. Two tabs (click casts, key bindings), a scrolling list,
+-- the modifier keys and mouse box, and a bottom bar with Options and Edit.
+local _, ns = ...
+
+local WIDTH = 360
+local ROW_H = 22
+local MAX_ROWS = 24 -- rows on screen; the mouse wheel scrolls the rest
+local PAD = 10
+local KEY_H = 30
+local MOUSE_W, MOUSE_H = 110, 140
+local MIDDLE_ROOM = 52 -- above the mouse: the middle button label (up to 3 lines: name, cast, key)
+local FOOTER_H = KEY_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
+local LIST_W = WIDTH - 2 * PAD
+local FOOTER_W = WIDTH - 2 * PAD
+local TOP = PAD + 26 -- below the tabs
+local BAR_H = 0      -- (was the bottom bar; Options and Edit now live in the gear menu)
+local TAB_W = 136
+-- Blizzard's gear button art (the damage meter's settings button). Fallback: the old options icon.
+local GEAR = {
+    normal = "common-dropdown-a-button-settings-shadowless",
+    hover = "common-dropdown-a-button-settings-hover-shadowless",
+    pressed = "common-dropdown-a-button-settings-pressed-shadowless",
+    open = "common-dropdown-a-button-settings-open-shadowless",
+}
+ns.FOOTER_SIDES = { "BOTTOM", "TOP", "LEFT", "RIGHT", "NONE" }
+ns.TABS = { { key = "clicks", label = "Click Cast Crib Sheet" }, { key = "keys", label = "Keybinding Crib Sheet" } }
+
+local GOLD = { 1, 0.82, 0 }
+local READY_BG = { 0.95, 0.75, 0.1, 0.25 }
+local CAST_BG = { 0.2, 0.55, 1, 0.5 }
+local CAST = { 0.2, 0.55, 1, 0.85 }
+local CAST_EDGE = { 0.7, 0.9, 1, 1 }
+local CAST_TEXT = { 0.75, 0.9, 1 }
+local LIT = { 0.95, 0.75, 0.1, 0.75 }
+local UNLIT = { 0.08, 0.08, 0.08, 0.85 }
+local EDGE = { 0.55, 0.55, 0.55, 1 }
+local EDGE_LIT = { 1, 0.85, 0.2, 1 }
+
+---------------------------------------------------------------------------
+-- Small helpers
+---------------------------------------------------------------------------
+-- A frame with a flat fill and a 1-pixel outline.
+local function MakeBox(parent, w, h, frameType)
+    local f = CreateFrame(frameType or "Frame", nil, parent)
+    f:SetSize(w, h)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints()
+    f.edges = {}
+    local function edge(p1, p2, horiz)
+        local t = f:CreateTexture(nil, "BORDER")
+        t:SetPoint(p1)
+        t:SetPoint(p2)
+        if horiz then t:SetHeight(1) else t:SetWidth(1) end
+        f.edges[#f.edges + 1] = t
+    end
+    edge("TOPLEFT", "TOPRIGHT", true)
+    edge("BOTTOMLEFT", "BOTTOMRIGHT", true)
+    edge("TOPLEFT", "BOTTOMLEFT", false)
+    edge("TOPRIGHT", "BOTTOMRIGHT", false)
+    function f:SetColors(fill, edgeColor)
+        self.bg:SetColorTexture(unpack(fill))
+        for _, e in ipairs(self.edges) do e:SetColorTexture(unpack(edgeColor)) end
+    end
+    f:SetColors(UNLIT, EDGE)
+    return f
+end
+
+local function Text(parent, size, justify)
+    local fs = parent:CreateFontString(nil, "OVERLAY", size == "small" and "GameFontHighlightSmall" or "GameFontHighlight")
+    fs:SetJustifyH(justify or "LEFT")
+    return fs
+end
+
+ns.MakeBox, ns.MakeText = MakeBox, Text
+ns.COLORS = { GOLD = GOLD, LIT = LIT, UNLIT = UNLIT, EDGE = EDGE, EDGE_LIT = EDGE_LIT,
+    PRESSED = { 0.2, 0.55, 1, 0.85 }, PRESSED_EDGE = { 0.7, 0.9, 1, 1 } }
+
+local function ShowBindingTooltip(owner, b)
+    if b and (b.header or b.note) then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    if b and not b.info then -- a key binding row
+        GameTooltip:AddLine(b.name, 1, 1, 1)
+        GameTooltip:AddLine(b.comboText, unpack(GOLD))
+        if b.where then GameTooltip:AddLine(b.where, 0.7, 0.7, 0.7) end
+        if b.changed then GameTooltip:AddLine("Right-click: this is the default, hide it", 0.5, 0.8, 1) end
+    elseif b then
+        if b.info.type == ns.TYPE.Spell and GameTooltip.SetSpellByID then
+            GameTooltip:SetSpellByID(b.info.actionID)
+        else
+            GameTooltip:AddLine(b.name, 1, 1, 1)
+        end
+        GameTooltip:AddLine(b.comboText, unpack(GOLD))
+    else
+        GameTooltip:AddLine("Nothing bound here", 0.6, 0.6, 0.6)
+    end
+    GameTooltip:Show()
+end
+
+
+---------------------------------------------------------------------------
+-- Mouse picture (used on both tabs). Labels sit outside the mouse, so leave ~108 px each side.
+---------------------------------------------------------------------------
+function ns:CreateMouse(parent)
+    local mouse = CreateFrame("Frame", nil, parent)
+    mouse:SetSize(MOUSE_W, MOUSE_H)
+    local half = (MOUSE_W - 2) / 2
+    local shape = {
+        LeftButton = { half, 58, "TOPLEFT", 0, 0 },
+        RightButton = { half, 58, "TOPRIGHT", 0, 0 },
+        MiddleButton = { 16, 32, "TOP", 0, -10 },
+        Button5 = { 10, 22, "TOPLEFT", -11, -66 },
+        Button4 = { 10, 22, "TOPLEFT", -11, -92 },
+    }
+    mouse.body = MakeBox(mouse, MOUSE_W, MOUSE_H - 60)
+    mouse.body:SetPoint("TOPLEFT", 0, -60)
+    mouse.parts = {}
+    for _, button in ipairs(ns.BUTTONS) do
+        local d = shape[button]
+        local part = MakeBox(mouse, d[1], d[2], "Button")
+        part:SetPoint(d[3], d[4], d[5])
+        part.button = button
+        if button == "MiddleButton" or button:find("^Button") then part:SetFrameLevel(mouse:GetFrameLevel() + 3) end
+        if button == "LeftButton" or button == "RightButton" then
+            part.icon = part:CreateTexture(nil, "ARTWORK")
+            part.icon:SetSize(26, 26)
+            part.icon:SetPoint("CENTER", button == "LeftButton" and -6 or 6, 0)
+        end
+        part.label = Text(parent, "small", "CENTER")
+        part.label:SetWidth(100)
+        part:SetScript("OnEnter", function(f) ShowBindingTooltip(f, f.binding) end)
+        part:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        mouse.parts[button] = part
+    end
+    local lp = mouse.parts
+    lp.LeftButton.label:SetPoint("RIGHT", lp.LeftButton, "LEFT", -8, 8)
+    lp.LeftButton.label:SetJustifyH("RIGHT")
+    lp.RightButton.label:SetPoint("LEFT", lp.RightButton, "RIGHT", 8, 8)
+    lp.RightButton.label:SetJustifyH("LEFT")
+    lp.MiddleButton.label:SetPoint("BOTTOM", mouse, "TOP", 0, 4)
+    lp.MiddleButton.label:SetWidth(200) -- centred above the mouse: room for long names
+    lp.Button5.label:SetPoint("RIGHT", lp.Button5, "LEFT", -6, 0)
+    lp.Button5.label:SetJustifyH("RIGHT")
+    lp.Button4.label:SetPoint("RIGHT", lp.Button4, "LEFT", -6, 0)
+    lp.Button4.label:SetJustifyH("RIGHT")
+    return mouse
+end
+
+-- Draw one mouse button. mode: "cast" (blue), "lit" (gold), "unknown" (grey: not in this spec) or nil (empty).
+function ns.SetMousePart(part, name, icon, mode)
+    local label = ns.BUTTON_LABEL[part.button]
+    if part.icon and part.icon.SetDesaturated then part.icon:SetDesaturated(mode == "unknown") end
+    if mode == "unknown" then
+        part:SetColors(UNLIT, EDGE)
+        part.label:SetText("|cff808080" .. label .. "\n" .. name .. "\n(not in this spec)|r")
+    elseif mode == "cast" then
+        part:SetColors(CAST, CAST_EDGE)
+        part.label:SetText("|cff99ccff" .. label .. "|r\n" .. name)
+    elseif mode == "lit" then
+        part:SetColors(LIT, EDGE_LIT)
+        part.label:SetText("|cffffd100" .. label .. "|r\n" .. name)
+    else
+        part:SetColors(UNLIT, EDGE)
+        part.label:SetText("|cff808080" .. label .. "\n-|r")
+    end
+    if part.icon then
+        part.icon:SetTexture(icon or nil)
+        part.icon:SetShown(mode ~= nil and icon ~= nil)
+    end
+end
+
+---------------------------------------------------------------------------
+-- Build
+---------------------------------------------------------------------------
+local function MakeTab(p, i, tab)
+    local t = MakeBox(p, TAB_W, 22, "Button")
+    t:SetPoint("TOPLEFT", PAD + (i - 1) * (TAB_W + 4), -PAD + 2)
+    t.text = t:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    t.text:SetPoint("CENTER")
+    t.text:SetText(tab.label)
+    t.key = tab.key
+    t:SetScript("OnClick", function() ns:SelectTab(tab.key) end)
+    return t
+end
+
+local function HasAtlas(name)
+    return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
+end
+
+-- The gear menu: same menu system as Blizzard's damage meter.
+function ns:FillGearMenu(root)
+    root:CreateButton("Options", function() ns:OpenOptions() end)
+    root:CreateButton("Edit Click Casting", function() ns:OpenClickCastSetup() end)
+    root:CreateButton("Edit Key Bindings", function() ns:OpenKeybindSetup() end)
+    root:CreateDivider()
+    root:CreateButton(ns.db.locked and "Unlock Panel" or "Lock Panel", function()
+        ns.db.locked = not ns.db.locked
+        if ns.RefreshOptions then ns:RefreshOptions() end
+    end)
+    root:CreateButton("Hide Panel", function() ns:TogglePanel(false) end)
+end
+
+local function MakeGear(p)
+    local g = CreateFrame("Button", nil, p)
+    g:SetSize(27, 27)
+    g.icon = g:CreateTexture(nil, "ARTWORK")
+    g.icon:SetAllPoints()
+    local useAtlas = HasAtlas(GEAR.normal)
+    local function Look(state)
+        if useAtlas then g.icon:SetAtlas(GEAR[state] or GEAR.normal) end
+    end
+    if useAtlas then Look("normal") else g.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton") end
+    g:SetScript("OnEnter", function() Look("hover") end)
+    g:SetScript("OnLeave", function() Look(g.menuOpen and "open" or "normal") end)
+    g:SetScript("OnMouseDown", function() Look("pressed") end)
+    g:SetScript("OnMouseUp", function() Look("hover") end)
+    g:SetScript("OnClick", function()
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            local menu = MenuUtil.CreateContextMenu(g, function(_, root) ns:FillGearMenu(root) end)
+            g.menuOpen = true
+            if menu and menu.SetClosedCallback then
+                menu:SetClosedCallback(function() g.menuOpen = false; Look("normal") end)
+            end
+        else
+            ns:OpenOptions() -- no menu system: go straight to the options
+        end
+    end)
+    return g
+end
+
+function ns:CreatePanel()
+    if self.panel then return self.panel end
+    local p = CreateFrame("Frame", "ClickCastCribSheetPanel", UIParent, BackdropTemplateMixin and "BackdropTemplate")
+    self.panel = p
+    p:SetWidth(WIDTH)
+    p:SetFrameStrata("MEDIUM")
+    p:SetClampedToScreen(true)
+    p:SetMovable(true)
+    p:EnableMouse(true)
+    p:RegisterForDrag("LeftButton")
+    p:SetScript("OnDragStart", function(f) if not ns.db.locked then f:StartMoving() end end)
+    p:SetScript("OnDragStop", function(f)
+        f:StopMovingOrSizing()
+        local point, _, relPoint, x, y = f:GetPoint()
+        ns.db.point = { point, relPoint, x, y }
+    end)
+    if p.SetBackdrop then
+        p:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 16,
+            insets = { left = 4, right = 4, top = 4, bottom = 4 },
+        })
+        p:SetBackdropColor(0, 0, 0, 0.85)
+    end
+
+    -- Tabs
+    p.tabs = {}
+    for i, tab in ipairs(ns.TABS) do p.tabs[tab.key] = MakeTab(p, i, tab) end
+
+    p.close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
+    p.close:SetPoint("TOPRIGHT", 0, 0)
+    p.close:SetScript("OnClick", function() ns:TogglePanel(false) end)
+
+    p.gear = MakeGear(p)
+    p.gear:SetPoint("RIGHT", p.close, "LEFT", 0, 0)
+
+    -- List rows, in a box the layout can move. The mouse wheel scrolls it.
+    p.list = CreateFrame("Frame", nil, p)
+    p.list:SetWidth(LIST_W)
+    p.list:EnableMouseWheel(true)
+    p.list:SetScript("OnMouseWheel", function(_, delta) ns:ScrollList(-delta * 3) end)
+    p.offset = 0
+    p.rows = {}
+    for i = 1, MAX_ROWS do
+        local r = CreateFrame("Button", nil, p.list)
+        r:SetHeight(ROW_H)
+        r:SetPoint("TOPLEFT", 0, -((i - 1) * ROW_H))
+        r:SetPoint("TOPRIGHT", 0, -((i - 1) * ROW_H))
+        r:RegisterForClicks("RightButtonUp")
+        r.bg = r:CreateTexture(nil, "BACKGROUND")
+        r.bg:SetAllPoints()
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(ROW_H - 4, ROW_H - 4)
+        r.icon:SetPoint("LEFT", 2, 0)
+        r.combo = Text(r, nil, "RIGHT")
+        r.combo:SetPoint("RIGHT", -4, 0)
+        r.name = Text(r, nil, "LEFT")
+        r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+        r.name:SetPoint("RIGHT", r.combo, "LEFT", -6, 0)
+        r.name:SetWordWrap(false)
+        r:SetScript("OnEnter", function(row) ShowBindingTooltip(row, row.binding) end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:SetScript("OnClick", function(row)
+            if row.binding and row.binding.changed then ns:MarkAsDefault(row.binding.command) end
+        end)
+        r:Hide()
+        p.rows[i] = r
+    end
+    p.more = Text(p.list, "small", "LEFT")
+    p.empty = Text(p.list, nil, "LEFT")
+    p.empty:SetPoint("TOPLEFT", 4, -6)
+    p.empty:SetPoint("RIGHT", 0, 0)
+    p.empty:SetText("No click casts yet.\nSet some in Game Menu > Options > Click Casting.")
+
+    -- Keys + mouse box
+    p.footer = CreateFrame("Frame", nil, p)
+    p.footer:SetSize(FOOTER_W, FOOTER_H)
+    p.divider = p:CreateTexture(nil, "ARTWORK")
+    p.divider:SetColorTexture(0.5, 0.5, 0.5, 0.5)
+
+    p.keys = {}
+    for _, m in ipairs(ns.MODS) do
+        local k = MakeBox(p.footer, 70, KEY_H)
+        k.label = Text(k, nil, "CENTER")
+        k.label:SetPoint("TOP", 0, -3)
+        k.label:SetText(ns.MOD_LABEL[m])
+        k.count = Text(k, "small", "CENTER")
+        k.count:SetPoint("BOTTOM", 0, 2)
+        p.keys[m] = k
+    end
+
+    local mouse = self:CreateMouse(p.footer)
+    mouse:SetPoint("TOP", p.footer, "TOP", 0, -(KEY_H + MIDDLE_ROOM))
+    p.mouse, p.parts = mouse, mouse.parts
+
+    p.other = Text(p.footer, "small", "LEFT")
+    p.other:SetPoint("BOTTOMLEFT", 2, 2)
+    p.other:SetPoint("BOTTOMRIGHT", -2, 2)
+
+    -- Keybinding tab box: keyboard, and the mouse centred under it (keeps the panel narrow).
+    local MOUSE_GAP = 8 + 30 -- gap under the keyboard + room for the middle button label
+    p.keybox = CreateFrame("Frame", nil, p)
+    p.keyboard = self:CreateKeyboard(p.keybox)
+    p.keyboard:SetPoint("TOPLEFT")
+    p.keymouse = self:CreateMouse(p.keybox)
+    p.keymouse:SetPoint("TOP", p.keyboard, "BOTTOM", 0, -MOUSE_GAP)
+    p.keymouse.wheel = Text(p.keybox, "small", "CENTER")
+    p.keymouse.wheel:SetWidth(320)
+    p.keymouse.wheel:SetPoint("TOP", p.keymouse, "BOTTOM", 0, -4)
+    p.keybox:SetSize(ns.KEYBOARD_W, ns.KEYBOARD_H + MOUSE_GAP + MOUSE_H + 34)
+    p.keybox:Hide()
+
+    -- Pressed keys / mouse buttons and toggle states, polled while the panel is on screen.
+    p.poller = self:CreateInputPoller(p)
+
+    p.scrollHint = Text(p.list, "small", "LEFT") -- under the list, only while it can scroll
+
+    p:SetScript("OnShow", function()
+        ns:RefreshBindings()
+        ns:RefreshKeybinds() -- both tabs show mouse keybinds
+    end)
+    self:ApplyPanelSettings()
+    return p
+end
+
+function ns:ApplyPanelSettings()
+    local p, db = self.panel, self.db
+    if not p then return end
+    p:SetScale(db.scale or 1)
+    p:ClearAllPoints()
+    if db.point then
+        p:SetPoint(db.point[1], UIParent, db.point[2], db.point[3], db.point[4])
+    else
+        p:SetPoint("CENTER", UIParent, "CENTER", 300, 0)
+    end
+    p:SetShown(self:ShownForMe())
+    self:UpdatePanel()
+end
+
+function ns:SetScale(n)
+    n = math.floor(math.max(0.5, math.min(2, n)) * 100 + 0.5) / 100
+    self.db.scale = n
+    if self.panel then self.panel:SetScale(n) end
+    if self.RefreshOptions then self:RefreshOptions() end
+    return n
+end
+
+function ns:TogglePanel(show)
+    if show == nil then show = not self.panel:IsShown() end
+    self:SetShownForMe(show)
+    self.panel:SetShown(show)
+    if self.RefreshOptions then self:RefreshOptions() end
+end
+
+function ns:SelectTab(key)
+    if key ~= "clicks" and key ~= "keys" then return end
+    self.db.tab = key
+    self.panel.offset = 0
+    if key == "keys" and (self.keysDirty or not self.keyItems) then
+        self:RefreshKeybinds()
+    else
+        self:UpdatePanel()
+    end
+end
+
+function ns:ScrollList(by)
+    local p = self.panel
+    p.offset = p.offset + by
+    self:UpdatePanel()
+end
+
+-- Same as the macro "/run ClickBindingFrame_Toggle()". The window updates our list when it saves.
+function ns:OpenClickCastSetup()
+    if InCombatLockdown() then
+        return self:Print("You cannot change click casts in combat.")
+    end
+    if ClickBindingFrame_Toggle then
+        ClickBindingFrame_Toggle()
+        self:BeginEditSession("clicks")
+        return true
+    end
+    local load = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
+    if load then pcall(load, "Blizzard_ClickBindingUI") end
+    if ClickBindingFrame then
+        ToggleFrame(ClickBindingFrame)
+        self:BeginEditSession("clicks")
+        return true
+    end
+    self:Print("Could not find the Click Casting window. Use Game Menu > Options > Click Casting.")
+end
+
+---------------------------------------------------------------------------
+-- Edit sessions: Blizzard's Settings window reopens the Escape menu when it closes (and the Click
+-- Casting window may go back to Settings). When our Edit button opened the window, close that
+-- "way back" once, so the player lands back in the game.
+---------------------------------------------------------------------------
+local EDIT_WINDOWS = { "SettingsPanel", "ClickBindingFrame", "KeyBindingFrame" }
+local hooked = {}
+
+local function AnyEditWindowOpen()
+    for _, name in ipairs(EDIT_WINDOWS) do
+        local f = _G[name]
+        if f and f:IsShown() then return true end
+    end
+    return false
+end
+
+local function CheckEditSessionEnd()
+    if ns.editSession and not AnyEditWindowOpen() then ns.editSession = nil end
+end
+
+local function HookEditWindows()
+    for _, name in ipairs(EDIT_WINDOWS) do
+        local f = _G[name]
+        if f and not hooked[name] then
+            hooked[name] = true
+            f:HookScript("OnHide", function()
+                if ns.editSession then ns.editSession.closedAt = GetTime() end
+                if C_Timer and C_Timer.After then C_Timer.After(0.2, CheckEditSessionEnd) end
+            end)
+            if name == "SettingsPanel" then
+                -- The Click Casting window going back to Settings: skip it.
+                f:HookScript("OnShow", function(self)
+                    local sess = ns.editSession
+                    if sess and sess.kind == "clicks" and sess.closedAt and GetTime() - sess.closedAt < 0.5 then
+                        HideUIPanel(self)
+                    end
+                end)
+            end
+        end
+    end
+    local menu = _G.GameMenuFrame
+    if menu and not hooked.GameMenuFrame then
+        hooked.GameMenuFrame = true
+        menu:HookScript("OnShow", function(self)
+            if ns.editSession and not AnyEditWindowOpen() then
+                ns.editSession = nil
+                HideUIPanel(self)
+            end
+        end)
+    end
+end
+
+function ns:BeginEditSession(kind)
+    self.editSession = { kind = kind }
+    HookEditWindows()
+end
+ns.CheckEditSessionEnd = CheckEditSessionEnd
+
+---------------------------------------------------------------------------
+-- Update (runs when the held keys, the bindings, or the tab change)
+---------------------------------------------------------------------------
+-- Put the list and a box next to each other. Click Cast tab: the keys + mouse box, placed by
+-- db.footerSide. Keybinding tab: the keyboard, placed by db.keyboardSide. "NONE" = list only.
+function ns:LayoutPanel(listH)
+    local p, db = self.panel, self.db
+    local onKeys = db.tab == "keys"
+    local box = onKeys and p.keybox or p.footer
+    local side = onKeys and db.keyboardSide or db.footerSide
+    local list, div = p.list, p.divider
+    local boxW, boxH = box:GetWidth(), box:GetHeight()
+    list:SetHeight(math.max(listH, 1))
+    list:ClearAllPoints()
+    div:ClearAllPoints()
+    p.footer:ClearAllPoints()
+    p.keybox:ClearAllPoints()
+    p.footer:SetShown(not onKeys and side ~= "NONE")
+    p.keybox:SetShown(onKeys and side ~= "NONE")
+    div:SetShown(side ~= "NONE")
+    if side == "NONE" then
+        list:SetWidth(LIST_W)
+        list:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -TOP)
+        p:SetSize(WIDTH, TOP + listH + 6 + BAR_H + PAD)
+    elseif side == "LEFT" or side == "RIGHT" then
+        list:SetWidth(LIST_W)
+        local first, second = list, box
+        if side == "LEFT" then first, second = box, list end
+        first:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -TOP)
+        second:SetPoint("TOPLEFT", first, "TOPRIGHT", PAD, 0)
+        local h = math.max(listH, boxH)
+        div:SetWidth(1)
+        div:SetPoint("TOPLEFT", first, "TOPRIGHT", PAD / 2, 0)
+        div:SetHeight(h)
+        p:SetSize(PAD + LIST_W + PAD + boxW + PAD, TOP + h + 6 + BAR_H + PAD)
+    else
+        local w = math.max(LIST_W, boxW)
+        list:SetWidth(w)
+        local first, second = list, box
+        if side == "TOP" then first, second = box, list end
+        first:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -TOP)
+        second:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -8)
+        div:SetHeight(1)
+        div:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -4)
+        div:SetWidth(w)
+        p:SetSize(PAD + w + PAD, TOP + listH + 8 + boxH + 6 + BAR_H + PAD)
+    end
+end
+
+local function Color(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
+
+local function DrawRow(r, b, held, db)
+    r.binding = b
+    if b.header or b.note then
+        r.state = nil
+        r:SetAlpha(1)
+        r.icon:Hide()
+        r.bg:SetColorTexture(1, 1, 1, b.header and 0.06 or 0)
+        r.name:SetText(b.header and ("|cffffd100" .. b.name .. "|r") or ("|cff808080" .. b.name .. "|r"))
+        r.combo:SetText("")
+        return
+    end
+    local state = b.unbound and ns.NEXT or ns.Classify(b.mods, held)
+    if b.unknown then state = ns.UNKNOWN end
+    if ns.casting then
+        state = ns:IsCastingRow(b) and ns.CASTING or ns.OUT -- during a cast: only the cast row is lit
+    end
+    r.state = state
+    r.icon:SetTexture(b.icon)
+    r.icon:SetShown(b.icon ~= nil)
+    r.name:SetText(b.unknown and ("|cff808080" .. b.name .. "|r |cff707070(" .. (b.otherSpec and "other spec"
+        or "not in this spec") .. ")|r") or ns.DisplayName(b))
+    if r.icon.SetDesaturated then r.icon:SetDesaturated(b.unknown and true or false) end
+    r.combo:SetText(b.comboText)
+    if state == ns.UNKNOWN then
+        r:SetAlpha(0.6)
+        r.bg:SetColorTexture(0, 0, 0, 0)
+        Color(r.combo, { 0.45, 0.45, 0.45 })
+    elseif state == ns.CASTING then
+        r:SetAlpha(1)
+        r.bg:SetColorTexture(unpack(CAST_BG))
+        Color(r.combo, CAST_TEXT)
+    elseif state == ns.READY then
+        r:SetAlpha(1)
+        r.bg:SetColorTexture(unpack(READY_BG))
+        Color(r.combo, GOLD)
+    else
+        r:SetAlpha(state == ns.NEXT and db.nextAlpha or db.dimAlpha)
+        r.bg:SetColorTexture(0, 0, 0, 0)
+        Color(r.combo, { 0.8, 0.8, 0.8 })
+    end
+end
+
+-- Click Cast tab list: the click casts, then every mouse keybind (they also fire on mouse buttons).
+function ns:ClickItems()
+    local casts, mouse, other = self.bindings or {}, self.mouseRows or {}, self.otherSpecRows or {}
+    if #mouse == 0 and #other == 0 then return casts end
+    local items = { { header = true, name = "Click casts" } }
+    if #casts == 0 then items[2] = { note = true, name = "No click casts yet." } end
+    for _, b in ipairs(casts) do items[#items + 1] = b end
+    if #other > 0 then
+        items[#items + 1] = { header = true, name = "Other spec" }
+        for _, b in ipairs(other) do items[#items + 1] = b end
+    end
+    if #mouse > 0 then
+        items[#items + 1] = { header = true, name = "Mouse keybinds" }
+        for _, b in ipairs(mouse) do items[#items + 1] = b end
+    end
+    return items
+end
+
+-- The mouse keybind for this mouse button with exactly these held keys (or the one being cast).
+function ns:MouseKeybindFor(button, held)
+    local key = ns.ModKey(held)
+    for _, r in ipairs(self.mouseRows or {}) do
+        if r.part == button then
+            if self.casting then
+                if self:IsCastingRow(r) then return r end
+            elseif r.modKey == key then
+                return r
+            end
+        end
+    end
+end
+
+-- Fill a mouse picture with click casts for the held keys (or the one being cast).
+-- withKeys: also show mouse keybinds (they work in the world, not over unit frames).
+function ns:FillClickMouse(mouse, held, withKeys)
+    for _, button in ipairs(ns.BUTTONS) do
+        local part = mouse.parts[button]
+        local b = self:ReadyFor(button, held)
+        if self.casting then -- during a cast: the button that cast it
+            b = nil
+            for _, cb in ipairs(self.bindings or {}) do
+                if cb.button == button and self:IsCastingRow(cb) then b = cb; break end
+            end
+        end
+        local kr = withKeys and self:MouseKeybindFor(button, held) or nil
+        local show = b or kr -- nil when the button has nothing
+        local name = show and show.name
+        if b and kr then
+            name = b.name .. "\n|cff99ccffKey: " .. ns.DisplayName(kr) .. "|r"
+        elseif kr then
+            name = ns.DisplayName(kr) .. " |cff808080(key)|r"
+        end
+        part.binding = show
+        local mode = show and ((b and b.unknown and "unknown") or (self.casting and "cast") or "lit")
+        ns.SetMousePart(part, name, show and show.icon, mode)
+    end
+    self:PaintMousePress(mouse)
+end
+
+function ns:UpdatePanel()
+    local p = self.panel
+    if not p then return end
+    local db, held = self.db, self.held or {}
+    local onKeys = db.tab == "keys"
+    local list = onKeys and (self.keyItems or {}) or self:ClickItems()
+
+    for key, t in pairs(p.tabs) do
+        if key == db.tab then
+            t:SetColors(LIT, EDGE_LIT)
+            Color(t.text, { 1, 1, 1 })
+        else
+            t:SetColors(UNLIT, EDGE)
+            Color(t.text, GOLD)
+        end
+    end
+
+    -- Rows, from the scroll offset.
+    local maxOffset = math.max(0, #list - MAX_ROWS)
+    p.offset = math.max(0, math.min(p.offset or 0, maxOffset))
+    local shown = math.min(#list, MAX_ROWS)
+    for i, r in ipairs(p.rows) do
+        local b = list[i + p.offset]
+        if b and i <= shown then
+            DrawRow(r, b, held, db)
+            r:Show()
+        else
+            r.binding = nil
+            r:Hide()
+        end
+    end
+    p.empty:SetShown(#list == 0)
+    p.more:Hide()
+    local listH = math.max(shown, #list == 0 and 2 or 0) * ROW_H
+    if maxOffset > 0 then
+        p.scrollHint:SetText(string.format("|cff808080%d-%d of %d. Scroll for more.|r",
+            p.offset + 1, p.offset + shown, #list))
+        p.scrollHint:ClearAllPoints()
+        p.scrollHint:SetPoint("TOPLEFT", p.list, "TOPLEFT", 4, -(listH + 3))
+        listH = listH + 16
+    else
+        p.scrollHint:SetText("")
+    end
+    self:LayoutPanel(listH)
+    if onKeys then
+        self:UpdateKeyboard(held)
+        return
+    end
+
+    -- Modifier keys: lit when held. The small number = casts you get by adding that key.
+    local keyOrder = {}
+    for _, m in ipairs(ns.MODS) do
+        if m ~= "META" or self.usesMeta or (IsMacClient and IsMacClient()) then keyOrder[#keyOrder + 1] = m end
+    end
+    local gap = 6
+    local keyW = math.floor((FOOTER_W - gap * (#keyOrder - 1)) / #keyOrder)
+    for _, k in pairs(p.keys) do k:Hide() end
+    for i, m in ipairs(keyOrder) do
+        local k = p.keys[m]
+        k:SetWidth(keyW)
+        k:ClearAllPoints()
+        k:SetPoint("TOPLEFT", p.footer, "TOPLEFT", (i - 1) * (keyW + gap), -8)
+        if held[m] then
+            k:SetColors(LIT, EDGE_LIT)
+            Color(k.label, { 1, 1, 1 })
+            k.count:SetText("held")
+            Color(k.count, { 1, 1, 1 })
+        else
+            k:SetColors(UNLIT, EDGE)
+            Color(k.label, GOLD)
+            local n = self:CountWithExtra(m, held)
+            k.count:SetText(n > 0 and ("+" .. n .. " cast" .. (n == 1 and "" or "s")) or "-")
+            Color(k.count, n > 0 and { 0.8, 0.8, 0.8 } or { 0.4, 0.4, 0.4 })
+        end
+        k:Show()
+    end
+
+    self:FillClickMouse(p.mouse, held, true)
+    self:PaintMousePress(p.mouse)
+
+    -- Buttons the mouse picture does not have (Button6 and up).
+    local extra = {}
+    local key = ns.ModKey(held)
+    for _, b in ipairs(self.bindings or {}) do
+        if b.modKey == key and not p.parts[b.button] then
+            extra[#extra + 1] = (ns.BUTTON_LABEL[b.button] or b.button) .. ": " .. b.name
+        end
+    end
+    for _, r in ipairs(self.mouseRows or {}) do -- wheel and buttons 6+ keybinds
+        if r.modKey == key and not r.part then
+            extra[#extra + 1] = ns.KeyText(select(2, ns.ParseKey(r.key))) .. ": " .. r.name
+        end
+    end
+    p.other:SetText(table.concat(extra, "   "))
+end

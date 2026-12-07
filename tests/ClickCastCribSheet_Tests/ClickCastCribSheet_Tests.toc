@@ -1,0 +1,6 @@
+## Interface: 16001, 11507, 20506, 38000, 50500, 110205
+## Title: Click Cast Crib Sheet Tests
+## Notes: Test addon for wowless. Do not install in the real game.
+## Dependencies: ClickCastCribSheet
+
+Tests.lua

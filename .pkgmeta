@@ -1,0 +1,19 @@
+package-as: ClickCastCribSheet
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .github
+  - .gitignore
+  - .pkgmeta
+  - CLAUDE.md
+  - CHANGELOG.md
+  - art
+  - dist
+  - docs
+  - screencaps
+  - screenshots
+  - tests
+  - tools

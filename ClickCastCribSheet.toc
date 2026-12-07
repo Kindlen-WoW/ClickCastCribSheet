@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: |cff66ccffClick Cast Crib Sheet|r
+## Notes: Learn your click casts and key bindings. Hold modifiers to see what each key and mouse button does.
+## Author: jfjones
+## Version: 0.7.6
+## Category-enUS: Action Bars
+## SavedVariables: ClickCastCribSheetDB
+## IconTexture: Interface\AddOns\ClickCastCribSheet\media\icon
+
+Core.lua
+Bindings.lua
+Defaults.lua
+Keybinds.lua
+Panel.lua
+Keyboard.lua
+Input.lua
+Hover.lua
+Casting.lua
+Minimap.lua
+Options.lua
