@@ -26,8 +26,10 @@ Built for **WoW Forever**.
 ### Mouse keybinds
 - Key bindings on mouse buttons and the wheel (for example Shift + Button 4 = a macro) are listed on both tabs and drawn on the mouse.
 
-### Mouse pop-up over unit frames (optional)
-- Point at a party, raid or target frame: a small mouse next to the pointer shows what each button casts there.
+### Tooltip over unit frames (optional)
+- Point at a party, raid or target frame: a tooltip next to the pointer shows what each mouse button casts there.
+- Show it as a small mouse picture, or as short lines such as *Left: Flash Heal*.
+- Works with **HealBot Continued**: turn off HealBot's tooltip to use this one.
 - Clicks pass straight through it.
 - It can stay hidden until you hold a modifier that has real casts.
 
@@ -40,7 +42,7 @@ Built for **WoW Forever**.
 
 ### Fits your screen
 - Put the keys and mouse at the bottom, top, left or right, or hide them for a list-only view.
-- Separate size settings for the panel and the pop-up.
+- Separate size settings for the panel and the tooltip.
 - Show the panel only on the characters you choose.
 - A minimap button, and a gear menu like Blizzard's damage meter.
 

@@ -18,11 +18,13 @@ A cheat sheet for WoW Forever click casting. It helps you learn your click casts
   Pick which of your characters see the panel. Show or hide the minimap button.
 - A round C³S button on the minimap. Left-click: show or hide. Right-click: options. Drag to move.
 
-## Mouse pop-up over unit frames
-Turn on _Show a mouse pop-up over unit frames_ in Options. Point at a party, raid, target or other unit frame:
+## Tooltip over unit frames
+Turn on _Show a tooltip over unit frames_ in Options. Point at a party, raid, target or other unit frame:
 a small mouse picture next to the pointer shows what each button casts there, for the modifiers you hold.
 Clicks pass through it. It only looks under the mouse while the option is on.
-_Pop-up size_ sets its size, apart from the panel's _Window size_.
+_Tooltip size_ sets its size, apart from the panel's _Window size_.
+_Button names only_ swaps the mouse picture for short lines such as _Left: Flash Heal_.
+Works with HealBot Continued: turn off HealBot's own tooltip to use this one (or keep theirs).
 With _Only when a button casts something_ (on by default), it hides when the keys you hold only give
 Target and Open Menu: hold a modifier and it appears with your casts.
 

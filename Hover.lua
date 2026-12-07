@@ -48,7 +48,8 @@ function ns:CreateHoverPopup()
     self.hoverPopup = f
     f:SetFrameStrata("TOOLTIP")
     f:SetClampedToScreen(true)
-    f:SetSize(108 + 110 + 108 + 16, 28 + 140 + 12)
+    f.mouseW, f.mouseH = 108 + 110 + 108 + 16, 28 + 140 + 12
+    f:SetSize(f.mouseW, f.mouseH)
     if f.SetBackdrop then
         f:SetBackdrop({
             bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -60,6 +61,10 @@ function ns:CreateHoverPopup()
     end
     f.mouse = self:CreateMouse(f)
     f.mouse:SetPoint("TOP", f, "TOP", 0, -30)
+    -- "Button names only": one line per button, no mouse picture.
+    f.lines = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.lines:SetPoint("TOPLEFT", 10, -9)
+    f.lines:SetJustifyH("LEFT")
     NoMouse(f)
     f:Hide()
     f:SetScript("OnUpdate", FollowCursor) -- only runs while shown
@@ -132,7 +137,58 @@ function ns:CheckHover()
     end
 end
 
+-- Show the mouse picture, or the short text list ("Button names only").
+local function ShowMousePicture(popup, show)
+    popup.mouse:SetShown(show)
+    for _, part in pairs(popup.mouse.parts) do part.label:SetShown(show) end
+    popup.lines:SetShown(not show)
+end
+
+-- "Left: Flash Heal" lines for the held keys. Grey for spells not in this spec, blue while casting.
+function ns:HoverLines(held)
+    local lines = {}
+    for _, button in ipairs(ns.BUTTONS) do
+        local b = self:ReadyFor(button, held)
+        if self.casting then
+            b = nil
+            for _, cb in ipairs(self.bindings or {}) do
+                if cb.button == button and self:IsCastingRow(cb) then b = cb; break end
+            end
+        end
+        if b then
+            local label = ns.BUTTON_LABEL[button]
+            local line
+            if b.unknown then
+                line = "|cff808080" .. label .. ": " .. b.name .. " (not in this spec)|r"
+            elseif self.casting then
+                line = "|cff99ccff" .. label .. ":|r |cff99ccff" .. b.name .. "|r"
+            else
+                line = "|cffffd100" .. label .. ":|r " .. b.name
+            end
+            lines[#lines + 1] = line
+        end
+    end
+    return lines
+end
+
 function ns:UpdateHover()
     local popup = self.hoverPopup
-    if popup then self:FillClickMouse(popup.mouse, self.held or {}, false) end
+    if not popup then return end
+    local held = self.held or {}
+    if self.db.hoverTextOnly then
+        ShowMousePicture(popup, false)
+        local lines = self:HoverLines(held)
+        popup.lines:SetText(#lines > 0 and table.concat(lines, "\n") or "|cff808080Nothing on these keys|r")
+        popup:SetSize(math.max(80, popup.lines:GetStringWidth() + 20), popup.lines:GetStringHeight() + 18)
+    else
+        ShowMousePicture(popup, true)
+        popup:SetSize(popup.mouseW, popup.mouseH)
+        self:FillClickMouse(popup.mouse, held, false)
+    end
+end
+
+function ns:SetHoverTextOnly(on)
+    self.db.hoverTextOnly = on and true or false
+    if self.hoverPopup and self.hoverPopup:IsShown() then self:UpdateHover() end
+    if self.RefreshOptions then self:RefreshOptions() end
 end

@@ -744,6 +744,36 @@ test("other spec's click casts are remembered and shown greyed", function()
     ns:RefreshBindings()
 end)
 
+test("tooltip: button names only", function()
+    SetProfile()
+    ns:RefreshBindings()
+    ns:SetHoverPopup(true)
+    ns:SetHoverSkipDefaults(false)
+    local frame = CreateFrame("Button", nil, UIParent)
+    frame.unit = "player"
+    local oldFoci = GetMouseFoci
+    GetMouseFoci = function() return { frame } end
+    ns.optionsPanel.hoverTextOnlyCheck:SetChecked(true)
+    ns.optionsPanel.hoverTextOnlyCheck:GetScript("OnClick")(ns.optionsPanel.hoverTextOnlyCheck)
+    eq(ns.db.hoverTextOnly, true, "option on")
+    Hold("SHIFT")
+    ns:CheckHover()
+    local p = ns.hoverPopup
+    ok(p:IsShown(), "tooltip shown")
+    ok(not p.mouse:IsShown(), "no mouse picture")
+    ok(not p.mouse.parts.LeftButton.label:IsShown(), "no mouse labels")
+    local text = p.lines:GetText()
+    ok(text:find("Left:|r Flash Heal", 1, true), "left line: " .. text)
+    ok(text:find("Right:|r Power Word: Shield", 1, true), "right line")
+    ok(not text:find("Middle", 1, true), "empty buttons left out")
+    ns:SetHoverTextOnly(false)
+    ok(p.mouse:IsShown() and not p.lines:IsShown(), "mouse picture back")
+    Hold()
+    GetMouseFoci = oldFoci
+    ns:SetHoverPopup(false)
+    ns:SetHoverSkipDefaults(true)
+end)
+
 test("pop-up has its own size", function()
     ns:SetScale(1)
     eq(ns:SetHoverScale(0.7), 0.7, "pop-up size")

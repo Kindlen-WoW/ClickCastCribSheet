@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.8]
+
+A smaller tooltip over unit frames, for those who like less.
+
+### New
+
+- _Button names only_ option: the tooltip shows lines like _Left: Flash Heal_
+
+### Changes
+
+- The mouse pop-up is now called the tooltip in options
+
 ## [0.7.7]
 
 The first public beta.

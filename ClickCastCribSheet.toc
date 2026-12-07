@@ -2,7 +2,7 @@
 ## Title: |cff66ccffClick Cast Crib Sheet|r
 ## Notes: Learn your click casts and key bindings. Hold modifiers to see what each key and mouse button does.
 ## Author: Kindlen
-## Version: 0.7.7
+## Version: 0.7.8
 ## Category-enUS: Action Bars
 ## SavedVariables: ClickCastCribSheetDB
 ## IconTexture: Interface\AddOns\ClickCastCribSheet\media\icon

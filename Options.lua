@@ -6,7 +6,7 @@ local refreshers = {}
 
 local SIDE_LABEL = { BOTTOM = "Bottom", TOP = "Top", LEFT = "Left", RIGHT = "Right", NONE = "Hidden" }
 local CHAR_ROW_H = 24
-local MAX_CHAR_ROWS = 7
+local MAX_CHAR_ROWS = 6
 
 local function Tooltip(frame, tip)
     if not tip then return end
@@ -178,15 +178,15 @@ function ns:BuildOptions()
     panel.sideButtons = SideChoice(-164, "Put the keys and mouse at the (Hidden = list only):",
         function() return ns.db.footerSide end, function(side) ns:SetFooterSide(side) end)
 
-    local hover = NewCheck(panel, "Show a mouse pop-up over unit frames",
-        "Point at a party, raid or target frame: a small mouse next to the pointer shows what each button casts there.")
+    local hover = NewCheck(panel, "Show a tooltip over unit frames",
+        "Point at a party, raid or target frame: a tooltip next to the pointer shows what each mouse button casts there.")
     hover:SetPoint("TOPLEFT", 20, -210)
     hover:SetScript("OnClick", function(self) ns:SetHoverPopup(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function() hover:SetChecked(ns.db.hoverPopup) end
     panel.hoverCheck = hover
 
     local skip = NewCheck(panel, "Only when a button casts something",
-        "Hide the pop-up when the keys you hold only give Target and Open Menu. Hold a modifier to see your casts.")
+        "Hide the tooltip when the keys you hold only give Target and Open Menu. Hold a modifier to see your casts.")
     skip:SetPoint("TOPLEFT", 44, -236)
     skip:SetScript("OnClick", function(self) ns:SetHoverSkipDefaults(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function()
@@ -196,30 +196,41 @@ function ns:BuildOptions()
     end
     panel.hoverSkipCheck = skip
 
-    panel.hoverMinus, panel.hoverPlus, panel.hoverSizeText = SizeControl(330, -214, "Pop-up size:",
+    local textOnly = NewCheck(panel, "Button names only (no mouse picture)",
+        "A smaller tooltip: one line per mouse button, such as \"Left: Flash Heal\".")
+    textOnly:SetPoint("TOPLEFT", 44, -262)
+    textOnly:SetScript("OnClick", function(self) ns:SetHoverTextOnly(self:GetChecked()) end)
+    refreshers[#refreshers + 1] = function()
+        textOnly:SetChecked(ns.db.hoverTextOnly)
+        textOnly:SetEnabled(ns.db.hoverPopup)
+        CheckLabel(textOnly):SetAlpha(ns.db.hoverPopup and 1 or 0.4)
+    end
+    panel.hoverTextOnlyCheck = textOnly
+
+    panel.hoverMinus, panel.hoverPlus, panel.hoverSizeText = SizeControl(330, -214, "Tooltip size:",
         function() return ns.db.hoverScale end, function(n) ns:SetHoverScale(n) end)
 
     -- Keybinding Crib Sheet tab
-    Header("Keybinding Crib Sheet", -280)
+    Header("Keybinding Crib Sheet", -306)
     local hideBars = NewCheck(panel, "Hide keys shown on visible action bars",
         "Only list keys you cannot see on screen: keys on hidden bars, and keys bound straight to a spell or macro.")
-    hideBars:SetPoint("TOPLEFT", 20, -300)
+    hideBars:SetPoint("TOPLEFT", 20, -326)
     hideBars:SetScript("OnClick", function(self) ns:SetHideVisibleBars(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function() hideBars:SetChecked(ns.db.hideVisibleBars) end
     panel.hideBarsCheck = hideBars
-    panel.keyboardButtons = SideChoice(-332, "Put the keyboard at the (Hidden = list only):",
+    panel.keyboardButtons = SideChoice(-358, "Put the keyboard at the (Hidden = list only):",
         function() return ns.db.keyboardSide end, function(side) ns:SetKeyboardSide(side) end)
 
     -- Characters
-    Header("Show the panel for these characters", -392)
+    Header("Show the panel for these characters", -418)
     local newChars = NewCheck(panel, "Show for new characters",
         "Characters that log in for the first time start with the panel shown.")
-    newChars:SetPoint("TOPLEFT", 20, -412)
+    newChars:SetPoint("TOPLEFT", 20, -438)
     newChars:SetScript("OnClick", function(self) ns.db.newCharShown = self:GetChecked() and true or false end)
     refreshers[#refreshers + 1] = function() newChars:SetChecked(ns.db.newCharShown) end
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 20, -444)
+    scroll:SetPoint("TOPLEFT", 20, -470)
     scroll:SetSize(380, CHAR_ROW_H * MAX_CHAR_ROWS)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(380, 1)
