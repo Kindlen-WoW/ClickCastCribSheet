@@ -29,6 +29,24 @@ local function FrameUnderMouse()
     end
     return GetMouseFocus and GetMouseFocus()
 end
+ns.FrameUnderMouse = FrameUnderMouse
+
+-- Where the pointer is, for the Click Cast tab:
+--   "unit"  over a unit frame: click casts fire, mouse keybinds do not
+--   "world" over the game world: mouse keybinds and the game's defaults fire, click casts do not
+--   nil     over our panel or other UI: show both, so the panel holds still while you read it
+function ns:MouseContext()
+    local f = FrameUnderMouse()
+    if not f or f == _G.WorldFrame then return "world" end
+    local g = f
+    for _ = 1, 12 do
+        if not g or (g.IsForbidden and g:IsForbidden()) then break end
+        if g == self.panel then return nil end
+        g = g.GetParent and g:GetParent()
+    end
+    if ns.UnitOfFrame(f) then return "unit" end
+    return nil
+end
 
 local function NoMouse(frame)
     frame:EnableMouse(false)

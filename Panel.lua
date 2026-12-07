@@ -148,13 +148,16 @@ end
 -- Draw one mouse button. mode: "cast" (blue), "lit" (gold), "unknown" (grey: not in this spec) or nil (empty).
 function ns.SetMousePart(part, name, icon, mode)
     local label = ns.BUTTON_LABEL[part.button]
-    if part.icon and part.icon.SetDesaturated then part.icon:SetDesaturated(mode == "unknown") end
+    if part.icon and part.icon.SetDesaturated then part.icon:SetDesaturated(mode == "unknown" or mode == "dim") end
     if mode == "unknown" then
         part:SetColors(UNLIT, EDGE)
         part.label:SetText("|cff808080" .. label .. "\n" .. name .. "\n(not in this spec)|r")
     elseif mode == "cast" then
         part:SetColors(CAST, CAST_EDGE)
         part.label:SetText("|cff99ccff" .. label .. "|r\n" .. name)
+    elseif mode == "dim" then -- does not fire where the pointer is now
+        part:SetColors(UNLIT, EDGE)
+        part.label:SetText("|cff808080" .. label .. "\n" .. name .. "|r")
     elseif mode == "lit" then
         part:SetColors(LIT, EDGE_LIT)
         part.label:SetText("|cffffd100" .. label .. "|r\n" .. name)
@@ -547,7 +550,7 @@ end
 
 local function Color(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 
-local function DrawRow(r, b, held, db)
+local function DrawRow(r, b, held, db, ctx)
     r.binding = b
     if b.header or b.note then
         r.state = nil
@@ -560,6 +563,8 @@ local function DrawRow(r, b, held, db)
     end
     local state = b.unbound and ns.NEXT or ns.Classify(b.mods, held)
     if b.unknown then state = ns.UNKNOWN end
+    -- Click casts only fire over unit frames; mouse keybinds only in the world.
+    if state == ns.READY and ((ctx == "world" and b.info) or (ctx == "unit" and b.mouse)) then state = ns.NEXT end
     if ns.casting then
         state = ns:IsCastingRow(b) and ns.CASTING or ns.OUT -- during a cast: only the cast row is lit
     end
@@ -621,9 +626,53 @@ function ns:MouseKeybindFor(button, held)
     end
 end
 
+-- What a mouse button does in the game world with these keys: its mouse keybind, else the plain
+-- button's keybind (the game falls back to it when a modified click has no binding), else the
+-- game's own default for Left and Right. Returns name, icon, or nil.
+local WORLD_DEFAULT = { LeftButton = "Select / Camera", RightButton = "Interact / Turn" }
+function ns:WorldActionFor(button, held)
+    local kr = self:MouseKeybindFor(button, held)
+    if not kr and next(held) then kr = self:MouseKeybindFor(button, {}) end
+    if kr then return ns.DisplayName(kr), kr.icon end
+    return WORLD_DEFAULT[button]
+end
+
+-- Mouse picture for a known pointer place ("unit" or "world"): what fires there is lit, the rest grey.
+local function FillByContext(self, mouse, held, ctx)
+    for _, button in ipairs(ns.BUTTONS) do
+        local part = mouse.parts[button]
+        local b = self:ReadyFor(button, held)
+        local name, icon, mode, show
+        if ctx == "unit" then
+            local kr = self:MouseKeybindFor(button, held)
+            if b then
+                show, name, icon = b, b.name, b.icon
+                mode = b.unknown and "unknown" or "lit"
+                if kr then name = name .. "\n|cff808080Key: " .. ns.DisplayName(kr) .. "|r" end
+            elseif kr then
+                show, name, icon, mode = kr, ns.DisplayName(kr) .. " (key)", kr.icon, "dim"
+            end
+        else
+            local wname, wicon = self:WorldActionFor(button, held)
+            if wname then
+                name, icon, mode = wname, wicon, "lit"
+                show = self:MouseKeybindFor(button, held) or (next(held) and self:MouseKeybindFor(button, {})) or b
+                if b then name = name .. "\n|cff808080Click cast: " .. b.name .. "|r" end
+            elseif b then
+                show, name, icon, mode = b, b.name, b.icon, "dim"
+            end
+        end
+        part.binding = show
+        ns.SetMousePart(part, name, icon, mode)
+    end
+    self:PaintMousePress(mouse)
+end
+
 -- Fill a mouse picture with click casts for the held keys (or the one being cast).
 -- withKeys: also show mouse keybinds (they work in the world, not over unit frames).
-function ns:FillClickMouse(mouse, held, withKeys)
+-- ctx: "unit" / "world" = where the pointer is (lights only what fires there); nil = show both.
+function ns:FillClickMouse(mouse, held, withKeys, ctx)
+    if ctx and withKeys and not self.casting then return FillByContext(self, mouse, held, ctx) end
     for _, button in ipairs(ns.BUTTONS) do
         local part = mouse.parts[button]
         local b = self:ReadyFor(button, held)
@@ -672,7 +721,7 @@ function ns:UpdatePanel()
     for i, r in ipairs(p.rows) do
         local b = list[i + p.offset]
         if b and i <= shown then
-            DrawRow(r, b, held, db)
+            DrawRow(r, b, held, db, not onKeys and self.mouseContext or nil)
             r:Show()
         else
             r.binding = nil
@@ -725,7 +774,7 @@ function ns:UpdatePanel()
         k:Show()
     end
 
-    self:FillClickMouse(p.mouse, held, true)
+    self:FillClickMouse(p.mouse, held, true, self.mouseContext)
     self:PaintMousePress(p.mouse)
 
     -- Buttons the mouse picture does not have (Button6 and up).

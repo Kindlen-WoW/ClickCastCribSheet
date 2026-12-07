@@ -113,6 +113,12 @@ function ns:PollInput()
             end
         end
     end
+    -- Pointer over a unit frame, the world, or other UI (Click Cast tab only)
+    local ctx = (self.db.tab == "clicks") and self:MouseContext() or nil
+    if ctx ~= self.mouseContext then
+        self.mouseContext = ctx
+        changed = true
+    end
     -- A cast with no "stopped" event (seen after login): clear it when the game says no cast is running.
     local c = self.casting
     if c and not c.flashing and UnitCastingInfo and UnitChannelInfo

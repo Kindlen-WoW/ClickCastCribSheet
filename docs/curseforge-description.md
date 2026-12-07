@@ -16,6 +16,9 @@ Built for **WoW Forever**.
   - **Almost hidden:** the keys you hold rule it out.
 - A **mouse picture** shows what each button casts right now.
 - Each modifier key shows how many more casts it unlocks, such as "+3 casts".
+- Shows what a click really does where you point:
+  - **Over a unit frame:** click casts light up.
+  - **In the world:** mouse keybinds and game defaults (select, camera, interact) light up.
 
 ### Keybinding Crib Sheet
 - Every key that casts a **spell, macro or item**: keys bound straight to them, and action bar keys.

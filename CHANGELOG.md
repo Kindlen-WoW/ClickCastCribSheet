@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.12]
+
+The Click Cast tab shows what your mouse really does where it points.
+
+### New
+
+- Over a unit frame: click casts light up, mouse keybinds turn grey
+- In the world: mouse keybinds and game defaults light up, click casts turn grey
+- Over the panel itself, both show, so it holds still while you read
+
 ## [0.7.11]
 
 The panel no longer blinks with no keys pressed.

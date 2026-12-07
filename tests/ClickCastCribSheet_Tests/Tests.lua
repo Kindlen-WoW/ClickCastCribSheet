@@ -81,12 +81,15 @@ local function InstallFakes()
         { __index = C_SpecializationInfo }))
     saved.IsDown = ns.IsDown
     ns.IsDown = function(m) return fake.held[m] == true end
+    -- The real poller runs between tests; the pointer place comes from fake.mouseContext.
+    saved.MouseContext = ns.MouseContext
+    ns.MouseContext = function() return fake.mouseContext end
     ns:InitBindingHooks()
 end
 
 local function RemoveFakes()
     for name, s in pairs(saved) do
-        if name == "IsDown" then ns.IsDown = s else _G[name] = s.v end
+        if name == "IsDown" or name == "MouseContext" then ns[name] = s else _G[name] = s.v end
     end
 end
 
@@ -652,6 +655,79 @@ test("hover pop-up over unit frames", function()
     ns:SetHoverPopup(false)
     ok(not ns.hoverPopup:IsShown() and not ns.hoverWatcher:IsShown(), "option off hides all")
     GetMouseFoci = oldFoci
+end)
+
+test("pointer place: unit frame lights click casts, world lights keybinds", function()
+    SetKeys()
+    fake.binds["BUTTON3"] = "TOGGLEAUTORUN"
+    fake.profile = {
+        { type = SPELL, actionID = 527, button = "MiddleButton", modifiers = 0 },
+        { type = SPELL, actionID = 139, button = "RightButton", modifiers = 0 },
+    }
+    ns.db.footerSide = "BOTTOM"
+    ns:TogglePanel(true)
+    ns:SelectTab("clicks")
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    Hold()
+    local p = ns.panel
+    local oldFoci = GetMouseFoci
+    local unitFrame = CreateFrame("Button", nil, UIParent)
+    unitFrame.unit = "player"
+    local world = _G.WorldFrame or CreateFrame("Frame")
+    local under
+    GetMouseFoci = function() return { under } end
+    local function RowState(name)
+        for _, r in ipairs(p.rows) do
+            if r:IsShown() and r.binding and r.binding.name == name then return r.state end
+        end
+    end
+    local function Label(button) return p.parts[button].label:GetText() end
+    ns.MouseContext = saved.MouseContext -- the real one, on a faked GetMouseFoci
+    local function Poll() local c = ns:PollInput(); ns:UpdatePanel(); return c end
+
+    -- Over the world: the keybind and the game default are lit, click casts grey.
+    under = world
+    Poll()
+    eq(ns.mouseContext, "world", "world")
+    ok(Label("MiddleButton"):find("Toggle Autorun", 1, true), "middle: key: " .. Label("MiddleButton"))
+    ok(Label("MiddleButton"):find("Click cast: Purify", 1, true), "middle: click cast as grey note: " .. Label("MiddleButton"))
+    ok(Label("LeftButton"):find("Select / Camera", 1, true), "left: game default")
+    ok(Label("RightButton"):find("Interact / Turn", 1, true), "right: game default")
+    eq(RowState("Purify"), ns.NEXT, "click cast row faded in the world")
+    eq(RowState("Toggle Autorun"), ns.READY, "keybind row lit in the world")
+
+    -- Over a unit frame: click casts lit, the keybind grey.
+    under = unitFrame
+    ok(Poll(), "change seen")
+    eq(ns.mouseContext, "unit", "unit")
+    ok(Label("MiddleButton"):find("Purify", 1, true), "middle: click cast")
+    ok(Label("MiddleButton"):find("|cff808080Key: Toggle Autorun", 1, true), "key shown grey")
+    ok(not Label("LeftButton"):find("Select", 1, true), "no world default over a frame")
+    eq(RowState("Purify"), ns.READY, "click cast row lit")
+    eq(RowState("Toggle Autorun"), ns.NEXT, "keybind row faded")
+
+    -- Over the panel: both, as before.
+    under = p
+    Poll()
+    eq(ns.mouseContext, nil, "panel")
+    eq(RowState("Purify"), ns.READY, "both lit over the panel")
+    eq(RowState("Toggle Autorun"), ns.READY, "both lit over the panel")
+
+    -- Shift in the world with no Shift binding: the plain binding still fires.
+    under = world
+    Poll()
+    Hold("SHIFT")
+    ok(Label("MiddleButton"):find("Toggle Autorun", 1, true), "falls back to the plain key")
+
+    Hold()
+    GetMouseFoci = oldFoci
+    ns.MouseContext = function() return fake.mouseContext end
+    ns.mouseContext = nil
+    fake.binds["BUTTON3"] = nil
+    SetProfile()
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
 end)
 
 test("middle button shows click cast and key, with its name", function()
