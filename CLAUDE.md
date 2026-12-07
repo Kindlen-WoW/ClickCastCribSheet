@@ -4,8 +4,6 @@ A World of Warcraft addon. It reads the game's click casting profile and shows i
 light up the casts that fire now, fade the ones that need more keys, and nearly hide the ones ruled out. At the
 bottom: modifier key caps and a mouse picture that shows what each button casts right now. Slash command: `/ccc`.
 
-Started from `../GreenHillsShredder` (same layout, tools and rules).
-
 ## Target game: WoW Forever
 
 The user plays **WoW Forever 1.60.x** (interface `16001`, the only one in the TOC; wowless product `wowf`): classic

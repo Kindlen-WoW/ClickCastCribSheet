@@ -87,11 +87,49 @@ meter: _Options_, _Edit Click Casting_, _Edit Key Bindings_, _Lock Panel_ and _H
 Unzip `dist/ClickCastCribSheet-<version>.zip` into `World of Warcraft/<game version folder>/Interface/AddOns/`.
 
 ## Tests (wowless)
-Same setup as Green Hills Shredder: wowless cloned at `../wowless` and the `wowless` Docker image built.
+The tests run in [wowless](https://github.com/wowless/wowless), a fake WoW client with no screen.
+It loads the real Blizzard interface code, then this addon and a test addon, inside Docker.
+
+### One-time setup
+You need Docker and git.
+
+1. Clone wowless next to this repo, so the two folders sit side by side:
+   ```
+   cd ..
+   git clone https://github.com/wowless/wowless.git
+   cd wowless
+   git submodule update --init --depth 1
+   ```
+2. Build the Docker image (named `wowless`):
+   ```
+   docker build -t wowless -f .devcontainer/Dockerfile .
+   ```
+3. Configure the build inside the image:
+   ```
+   docker run --rm -u "$(id -u)" -v "$PWD:/workspaces/wowless" -w /workspaces/wowless wowless \
+     cmake --preset default
+   ```
+
+If wowless is somewhere else, set `WOWLESS_DIR=/path/to/wowless`.
+
+### Run the tests
+From this repo:
 ```
 tools/wowless.sh
 ```
-The test addon is in `tests/`. Do not copy it into the real game.
+- The first run downloads the WoW Anniversary interface code and builds wowless. This takes a while.
+- The script runs both addons, then checks the log.
+- It must end with `RESULT: PASS`.
+- The full log is in `tools/wowless-wow_anniversary.log`.
+
+WoW Forever is not a wowless product you can download, so the tests use WoW Anniversary.
+Its interface code is close, and the tests fake the click casting API.
+
+### What the tests do
+- The test addon is `tests/ClickCastCribSheet_Tests/`. Do not copy it into the real game.
+- It fakes `C_ClickBindings`, `GetStringFromModifiers`, key bindings, and held keys.
+- It checks the lists, the highlights, the options, and saved data upgrades.
+- wowless draws nothing, so how the panel looks must still be checked in the game.
 
 ## License
 MIT. See `LICENSE`.
