@@ -113,6 +113,14 @@ function ns:PollInput()
             end
         end
     end
+    -- A cast with no "stopped" event (seen after login): clear it when the game says no cast is running.
+    local c = self.casting
+    if c and not c.flashing and UnitCastingInfo and UnitChannelInfo
+        and not UnitCastingInfo("player") and not UnitChannelInfo("player") then
+        if self.debug then self:Print("debug: cleared a stuck cast " .. tostring(c.name)) end
+        self.casting = nil
+        changed = true
+    end
     -- Wheel flash ended
     if self.wheelWasFlashing and not self:WheelFlashing() then changed = true end
     self.wheelWasFlashing = self:WheelFlashing()

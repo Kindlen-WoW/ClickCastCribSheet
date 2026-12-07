@@ -7,6 +7,7 @@ The panel no longer blinks with no keys pressed.
 ### Fixes
 
 - Hidden game spells no longer make the panel blink
+- A cast stuck after login no longer dims the panel
 
 ## [0.7.10]
 

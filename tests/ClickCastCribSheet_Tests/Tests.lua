@@ -892,6 +892,22 @@ test("spells not on any list do not dim the panel", function()
     eq(ns.casting, nil, "cleared")
 end)
 
+test("a stuck cast clears when the game says nothing is cast", function()
+    SetProfile()
+    ns:RefreshBindings()
+    local oldC, oldCh = UnitCastingInfo, UnitChannelInfo
+    local castingNow = true
+    UnitCastingInfo = function() if castingNow then return "Flash Heal" end end
+    UnitChannelInfo = function() return nil end
+    ns:UNIT_SPELLCAST_START("player", "guid", 2061)
+    ns:PollInput()
+    ok(ns.casting, "still casting while the game says so")
+    castingNow = false -- the STOP event never came
+    ok(ns:PollInput(), "poll reports a change")
+    eq(ns.casting, nil, "stuck cast cleared")
+    UnitCastingInfo, UnitChannelInfo = oldC, oldCh
+end)
+
 test("the spell being cast lights up, then goes back", function()
     SetProfile()
     ns.db.footerSide = "BOTTOM"
