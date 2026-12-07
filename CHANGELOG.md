@@ -2,7 +2,7 @@
 
 ## [0.7.8]
 
-The first public beta: learn your click casts and key bindings.
+The first public release: learn your click casts and key bindings.
 
 Tested with the default Blizzard unit frames and HealBot Continued.
 
