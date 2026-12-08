@@ -156,7 +156,7 @@ function ns:CreateMouse(parent)
         RightButton = { half, 58, "TOPRIGHT", 0, 0 },
         MiddleButton = { 16, 32, "TOP", 0, -10 },
         Button5 = { 10, 22, "TOPLEFT", -11, -66 },
-        Button4 = { 10, 22, "TOPLEFT", -11, -92 },
+        Button4 = { 10, 22, "TOPLEFT", -11, -104 }, -- room for 3-line labels between 5 and 4
     }
     mouse.body = MakeBox(mouse, MOUSE_W, MOUSE_H - 60)
     mouse.body:SetPoint("TOPLEFT", 0, -60)

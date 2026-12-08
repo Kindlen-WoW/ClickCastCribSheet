@@ -20,6 +20,7 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - The two tabs are replaced by the view menu
 - More space around the grid
 - Keys and mouse sit in the middle on left and right layouts
+- More room between the Button 4 and Button 5 labels
 
 ## [0.7.14]
 
