@@ -29,6 +29,10 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - More room between the Button 4 and Button 5 labels
 - Wheel lines under the mouse are centered
 
+### Fixes
+
+- A spell counts as yours when it is in your spellbook (Ghost Wolf no longer greyed)
+
 ## [0.7.14]
 
 A grid view for click casts, and cooldowns shown.

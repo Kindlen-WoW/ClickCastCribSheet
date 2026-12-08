@@ -132,8 +132,14 @@ local function SortBindings(a, b)
     return tostring(a.button) < tostring(b.button)
 end
 
--- Does the player know this spell right now? (false for the other spec's spells, and untrained ones)
+-- Does the player have this spell right now? (false for the other spec's spells, and untrained ones)
+-- The spellbook decides (checked in game, 0.7.15): IsSpellKnown said no to Ghost Wolf, which was in the
+-- spellbook and castable; the other spec's Riptide is not in the spellbook. IsSpellKnown is the fallback.
 function ns.SpellKnown(id)
+    if C_SpellBook and C_SpellBook.IsSpellInSpellBook then
+        local ok, inBook = pcall(C_SpellBook.IsSpellInSpellBook, id)
+        if ok and type(inBook) == "boolean" then return inBook end
+    end
     if C_SpellBook and C_SpellBook.IsSpellKnown then
         local ok, known = pcall(C_SpellBook.IsSpellKnown, id)
         if ok then return known and true or false end

@@ -75,7 +75,8 @@ local function InstallFakes()
     }, { __index = Settings }))
     fake.unknown, fake.specGroup = {}, 1
     -- Fakes fall back to the real tables, so the game's own code keeps working.
-    SaveGlobal("C_SpellBook", setmetatable({ IsSpellKnown = function(id) return not fake.unknown[id] end },
+    SaveGlobal("C_SpellBook", setmetatable({ IsSpellKnown = function(id) return not fake.unknown[id] end,
+        IsSpellInSpellBook = function(id) return not fake.unknown[id] end },
         { __index = C_SpellBook }))
     fake.numSpecGroups = 1
     SaveGlobal("GetNumSpecGroups", function() return fake.numSpecGroups end)
@@ -836,6 +837,14 @@ test("spells you cannot cast now are greyed (other spec, wrong form)", function(
     ns:RefreshBindings()
     ns:RefreshKeybinds()
     ok(not FindRow(ns.bindings, function(b) return b.off == "now" end), "no usable check without the API")
+    -- The spellbook decides: IsSpellKnown "no" but in the spellbook = castable (Ghost Wolf in game).
+    local inBook = C_SpellBook.IsSpellInSpellBook
+    C_SpellBook.IsSpellInSpellBook = function(id) return id ~= 139 end
+    fake.unknown[2061] = true
+    eq(ns.SpellKnown(2061), true, "in the spellbook counts as known")
+    eq(ns.SpellKnown(139), false, "not in the spellbook: not known")
+    fake.unknown[2061] = nil
+    C_SpellBook.IsSpellInSpellBook = inBook
     ns:Slash("why water")
     ns:Slash("why nothing-like-this")
     ns:Slash("why")
