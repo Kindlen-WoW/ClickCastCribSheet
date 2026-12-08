@@ -62,7 +62,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 - A gaming mouse picture, and modifier keys laid out like your Windows or Mac keyboard.
 - **Left-handed mode**, with or without swapped mouse buttons.
 - A header like Blizzard's damage meter: pick the view from a menu, and minimize the panel to its header with one click.
-- A header menu puts the keys and mouse at the bottom, top, left or right, or hides them for a list-only view.
+- A header menu puts the keys and mouse at the bottom, top, left or right. Or show only them, or only the list.
 - Separate size settings for the panel and the tooltip.
 - Show the panel only on the characters you choose.
 - A short help tour explains each part on first install. Run it again with `/ccc tour`.

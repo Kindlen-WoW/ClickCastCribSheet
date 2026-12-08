@@ -4,7 +4,7 @@ local _, ns = ...
 local panel, category
 local refreshers = {}
 
-local SIDE_LABEL = { BOTTOM = "Bottom", TOP = "Top", LEFT = "Left", RIGHT = "Right", NONE = "Hidden" }
+local SIDE_LABEL = { BOTTOM = "Bottom", TOP = "Top", LEFT = "Left", RIGHT = "Right", NONE = "Hidden", ONLY = "Only" }
 local CHAR_ROW_H = 24
 local MAX_CHAR_ROWS = 6
 
@@ -200,7 +200,7 @@ function ns:BuildOptions()
     grid:SetScript("OnClick", function(self) ns:SetClickLayout(self:GetChecked() and "grid" or "list") end)
     refreshers[#refreshers + 1] = function() grid:SetChecked(ns.db.clickLayout == "grid") end
     panel.gridCheck = grid
-    panel.sideButtons = SideChoice(-202, "Put the keys and mouse at the (Hidden = list only):",
+    panel.sideButtons = SideChoice(-202, "Put the keys and mouse at the (Hidden = list only, Only = no list):",
         function() return ns.db.footerSide end, function(side) ns:SetFooterSide(side) end)
 
     local hover = NewCheck(panel, "Show a tooltip over unit frames",
@@ -243,7 +243,7 @@ function ns:BuildOptions()
     hideBars:SetScript("OnClick", function(self) ns:SetHideVisibleBars(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function() hideBars:SetChecked(ns.db.hideVisibleBars) end
     panel.hideBarsCheck = hideBars
-    panel.keyboardButtons = SideChoice(-396, "Put the keyboard at the (Hidden = list only):",
+    panel.keyboardButtons = SideChoice(-396, "Put the keyboard at the (Hidden = list only, Only = no list):",
         function() return ns.db.keyboardSide end, function(side) ns:SetKeyboardSide(side) end)
 
     -- Characters

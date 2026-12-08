@@ -31,7 +31,7 @@ local GEAR = {
     pressed = "common-dropdown-a-button-settings-pressed-shadowless",
     open = "common-dropdown-a-button-settings-open-shadowless",
 }
-ns.FOOTER_SIDES = { "BOTTOM", "TOP", "LEFT", "RIGHT", "NONE" }
+ns.FOOTER_SIDES = { "BOTTOM", "TOP", "LEFT", "RIGHT", "ONLY", "NONE" } -- NONE = list only; ONLY = no list
 -- The views in the header menu. "list" and "grid" are the Click Cast tab (db.tab = "clicks") with that
 -- db.clickLayout; "keys" is the Keybinding tab. The saved fields stay the same as before views.
 ns.VIEWS = {
@@ -400,17 +400,22 @@ function ns:SetBoxSide(side)
     if SideField(self) == "keyboardSide" then self:SetKeyboardSide(side) else self:SetFooterSide(side) end
 end
 
-local SIDE_MENU = { { "BOTTOM", "Bottom" }, { "TOP", "Top" }, { "LEFT", "Left" }, { "RIGHT", "Right" }, { "NONE", "Hidden" } }
+local SIDE_MENU = { { "BOTTOM", "Bottom" }, { "TOP", "Top" }, { "LEFT", "Left" }, { "RIGHT", "Right" },
+    { "ONLY", "%s only" }, { "NONE", "List only" } }
+local function BoxName(self) return self.db.tab == "keys" and "Keyboard and mouse" or "Keys and mouse" end
+local function SideText(self, e) return (e[2]:gsub("%%s", BoxName(self))) end
 
 -- The place menu (radio choices). The header button opens it.
 function ns:FillSideMenu(root)
-    if root.CreateTitle then root:CreateTitle(self.db.tab == "keys" and "Keyboard and mouse" or "Keys and mouse") end
+    if root.CreateTitle then root:CreateTitle(BoxName(self)) end
     for _, e in ipairs(SIDE_MENU) do
         local side = e[1]
+        if side == "ONLY" and root.CreateDivider then root:CreateDivider() end
+        local text = SideText(self, e)
         if root.CreateRadio then
-            root:CreateRadio(e[2], function() return ns.db[SideField(ns)] == side end, function() ns:SetBoxSide(side) end)
+            root:CreateRadio(text, function() return ns.db[SideField(ns)] == side end, function() ns:SetBoxSide(side) end)
         else
-            root:CreateButton(e[2], function() ns:SetBoxSide(side) end)
+            root:CreateButton(text, function() ns:SetBoxSide(side) end)
         end
     end
 end
@@ -435,6 +440,12 @@ local function MakeSideButton(p)
     b.eye:SetPoint("CENTER")
     b.eye.ok = HasAtlas(EYE_HIDDEN)
     if b.eye.ok then b.eye:SetAtlas(EYE_HIDDEN) end
+    b.mouseIcon = b:CreateTexture(nil, "ARTWORK") -- "keys and mouse only": a small mouse
+    b.mouseIcon:SetSize(10, 16)
+    b.mouseIcon:SetPoint("CENTER")
+    b.mouseIcon:SetTexture("Interface\\AddOns\\ClickCastCribSheet\\media\\mouse\\body")
+    b.mouseIcon:SetTexCoord(0, 0.9919, 0, 0.8266)
+    b.mouseIcon:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
     b.minus = b:CreateTexture(nil, "ARTWORK") -- no eye art in this game: a minus instead
     b.minus:SetSize(10, 2)
     b.minus:SetPoint("CENTER")
@@ -452,10 +463,10 @@ local function MakeSideButton(p)
     end)
     b:SetScript("OnEnter", function(f)
         local now = ns.db[SideField(ns)]
-        local label = "Hidden"
-        for _, e in ipairs(SIDE_MENU) do if e[1] == now then label = e[2] end end
+        local label = "List only"
+        for _, e in ipairs(SIDE_MENU) do if e[1] == now then label = SideText(ns, e) end end
         GameTooltip:SetOwner(f, "ANCHOR_TOP")
-        GameTooltip:SetText((ns.db.tab == "keys" and "Keyboard and mouse: " or "Keys and mouse: ") .. label)
+        GameTooltip:SetText(now == "ONLY" and label or (BoxName(ns) .. ": " .. label))
         GameTooltip:AddLine("Click to choose where they show.", 1, 1, 1)
         GameTooltip:Show()
     end)
@@ -905,8 +916,12 @@ function ns:LayoutPanel(listH)
     p.keybox:ClearAllPoints()
     p.footer:SetShown(not onKeys and side ~= "NONE")
     p.keybox:SetShown(onKeys and side ~= "NONE")
-    div:SetShown(side ~= "NONE")
-    if side == "NONE" then
+    div:SetShown(side ~= "NONE" and side ~= "ONLY")
+    list:SetShown(side ~= "ONLY")
+    if side == "ONLY" then -- the keys and mouse alone, no list
+        box:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -TOP)
+        p:SetSize(PAD + boxW + PAD, TOP + boxH + 6 + BAR_H + PAD)
+    elseif side == "NONE" then
         list:SetWidth(LIST_W)
         list:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -TOP)
         p:SetSize(WIDTH, TOP + listH + 6 + BAR_H + PAD)
@@ -1109,7 +1124,8 @@ function ns:UpdatePanel()
     local view = self:CurrentView()
     for _, v in ipairs(ns.VIEWS) do if v.key == view then p.view.text:SetText(v.label) end end
     local side = onKeys and db.keyboardSide or db.footerSide
-    p.side.chevron:SetShown(side ~= "NONE")
+    p.side.chevron:SetShown(side ~= "NONE" and side ~= "ONLY")
+    p.side.mouseIcon:SetShown(side == "ONLY")
     Turn(p.side.chevron, side)
     p.side.eye:SetShown(side == "NONE" and p.side.eye.ok)
     p.side.minus:SetShown(side == "NONE" and not p.side.eye.ok)
@@ -1126,7 +1142,6 @@ function ns:UpdatePanel()
         p:SetHeight(COLLAPSED_H)
         return
     end
-    p.list:Show()
     p.poller:Show()
     p.headerBar:Show()
 
