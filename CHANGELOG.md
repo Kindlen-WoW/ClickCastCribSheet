@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.15]
+
+A clearer description of what the addon does.
+
+### Changes
+
+- New addon list and CurseForge description
+
 ## [0.7.14]
 
 A grid view for click casts, and cooldowns shown.

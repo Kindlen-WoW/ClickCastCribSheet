@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: |cff66ccffClick Cast Crib Sheet|r
-## Notes: Learn your click casts and key bindings. Hold modifiers to see what each key and mouse button does.
+## Notes: Opens the hidden click cast and key binding setup, then shows live what each click and key will do.
 ## Author: Kindlen
-## Version: 0.7.14
+## Version: 0.7.15
 ## Category-enUS: Action Bars
 ## X-Curse-Project-ID: 1859662
 ## SavedVariables: ClickCastCribSheetDB

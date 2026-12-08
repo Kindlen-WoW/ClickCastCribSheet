@@ -1,6 +1,13 @@
 # Click Cast Crib Sheet
 
-A cheat sheet for WoW Forever click casting. It helps you learn your click casts and build muscle memory.
+**See what every click and key will do, before you press it.**
+
+Click casting and key bindings are buried deep in WoW's Options pages. This addon for WoW Forever gives you:
+1. **One click to the setup.** The gear menu opens the game's Click Casting and Key Bindings windows.
+2. **The result, live.** The panel shows every click cast and key binding. It changes in real time with the
+   keys you hold and where your mouse points (unit frame or world). Spells on cooldown show the time left.
+
+Use it for a while and your hands learn the map on their own. It never casts anything, so it is safe in combat.
 
 ## What it does
 - Reads your click casts from the game (Game Menu > Options > Click Casting).
