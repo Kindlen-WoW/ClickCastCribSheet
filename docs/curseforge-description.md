@@ -83,7 +83,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 
 - The game does not tell addons its default key bindings, so the addon has a built-in list. If a key shows as *changed* but is really the default, right-click its row.
 - The addon never casts anything. It only shows. It is safe in combat.
-- Key bindings made by other addons (for example TotemTimers) are shown as they are bound, even for a spell your current spec does not have. The game keeps such a binding, but the spell does not cast. Tip: put the spell on an action bar and bind that button instead. The button then follows your spec.
+- Key bindings made by other addons are shown as they are bound, even for a spell your current spec does not have. The game keeps such a binding, but the spell does not cast. Tip: put the spell on an action bar and bind that button instead. The button then follows your spec.
 
 ## Feedback
 

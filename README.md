@@ -73,11 +73,11 @@ Target and Open Menu: hold a modifier and it appears with your casts.
 - "Not in this spec" means "not known right now": an untrained spell looks the same.
 - Key bindings to a spell you do not know show greyed the same way.
 - A spell you know but cannot use now (wrong form or stance) shows greyed, marked _not usable now_.
-- Key bindings made by other addons (for example TotemTimers) are shown as they are bound, even for a spell your
+- Key bindings made by other addons are shown as they are bound, even for a spell your
   current spec does not have. The addon cannot always see which spell such a binding casts, so it may not grey it.
   The game keeps the binding, but the spell does not cast.
   Tip: put the spell on an action bar and bind that button instead. The button then follows your spec
-  (for example Lightning Shield in one spec, Water Shield in the other).
+  (each spec puts its own spell on that button).
 
 ## Mouse keybinds
 Key bindings on a mouse button or the wheel (for example Shift + Button 4 = a macro) are listed in a

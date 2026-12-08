@@ -32,7 +32,7 @@ A new look: a header like the damage meter, a gaming mouse, and keys laid out li
 
 ### Fixes
 
-- A spell counts as yours when it is in your spellbook (Ghost Wolf no longer greyed)
+- Spells in your spellbook are no longer greyed by mistake
 
 ## [0.7.14]
 
