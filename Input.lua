@@ -190,8 +190,13 @@ end
 function ns:PaintMousePress(mouse)
     if not mouse then return end
     for button, part in pairs(mouse.parts) do
-        if self.mouseDown[button] or (button == "MiddleButton" and self:WheelFlashing()) then
+        if self.mouseDown[button] then -- a click (the wheel too): the button turns blue
             part:SetColors(ns.COLORS.PRESSED, ns.COLORS.PRESSED_EDGE)
         end
+    end
+    -- A turn of the wheel: a blue arrow, up or down.
+    local turning = self:WheelFlashing()
+    for _, dir in ipairs({ "MOUSEWHEELUP", "MOUSEWHEELDOWN" }) do
+        if mouse[dir] then mouse[dir]:SetShown(turning and self.wheelDir == dir) end
     end
 end

@@ -98,7 +98,7 @@ are marked _(key)_. Plain left and right click (camera) are left out.
 
 ## Live input
 - Keys and mouse buttons you press light up blue, and go dark when you let go.
-- Scrolling the wheel to zoom the camera flashes the middle button.
+- Clicking the wheel turns it blue. Turning it (camera or minimap zoom) shows a blue arrow up or down on the wheel.
 - Toggle keys say what they will do now, for example _Show Enemy Nameplates Off_ while they are shown.
   This works for sheathe, nameplates, sound, music and FPS: the toggles the game can report.
   Autorun and walk/run keep their plain names (the game cannot tell an addon if they are on).

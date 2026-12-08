@@ -233,6 +233,18 @@ function ns:CreateMouse(parent)
         part:SetColors(UNLIT, EDGE)
         mouse.parts[button] = part
     end
+    -- Wheel turned: a blue arrow up or down on the wheel (a wheel click lights the wheel itself).
+    local wheel = mouse.parts.MiddleButton
+    for dir, turn in pairs({ MOUSEWHEELUP = math.pi / 2, MOUSEWHEELDOWN = -math.pi / 2 }) do
+        local t = wheel:CreateTexture(nil, "OVERLAY")
+        t:SetSize(14, 14)
+        t:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+        if t.SetRotation then t:SetRotation(turn) end
+        t:SetVertexColor(0.35, 0.7, 1, 1)
+        t:SetPoint("CENTER", wheel, dir == "MOUSEWHEELUP" and "TOP" or "BOTTOM", 0, dir == "MOUSEWHEELUP" and -3 or 3)
+        t:Hide()
+        mouse[dir] = t
+    end
     ns.ShapeMouse(mouse, self.db)
     return mouse
 end
