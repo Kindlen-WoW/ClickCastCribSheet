@@ -44,8 +44,11 @@ end
 --   v1 -> v2: one account-wide "shown" became a per-character setting in "chars".
 --             The v1 value is kept for every character that logs in (newCharShown).
 function ns:InitDB()
+    local fresh = ClickCastCribSheetDB == nil
     ClickCastCribSheetDB = ClickCastCribSheetDB or {}
     local db = ClickCastCribSheetDB
+    -- Help tour: shown once on a first install only. Players who had the addon before 0.7.13 skip it.
+    if db.tourSeen == nil then db.tourSeen = not fresh end
     if (db.dbVersion or 1) < 2 and db.shown ~= nil then
         db.newCharShown = db.shown and true or false
         db.shown = nil
@@ -115,6 +118,7 @@ function ns:PLAYER_LOGIN()
     for _, e in ipairs(self.CAST_EVENTS) do self:RegisterEvent(e) end
     self:RefreshBindings()
     self:Print("v" .. self.version .. " loaded. Type /ccc for help.")
+    self:MaybeFirstTour()
 end
 
 function ns:MODIFIER_STATE_CHANGED(key, down)
@@ -159,6 +163,7 @@ local HELP = {
     "/ccc refresh - read your click casts again",
     "/ccc dump - print every click cast in chat",
     "/ccc edit - open the game's Click Casting window",
+    "/ccc tour - a short tour of the panel",
 }
 
 function ns:Slash(msg)
@@ -189,6 +194,8 @@ function ns:Slash(msg)
         self:SetScale(1)
         self:ApplyPanelSettings()
         self:Print("Panel moved back to the middle.")
+    elseif cmd == "tour" or cmd == "help" then
+        self:StartTour()
     elseif cmd == "debug" then
         self.debug = not self.debug
         self:Print("Debug messages " .. (self.debug and "on. /ccc debug again to stop." or "off."))

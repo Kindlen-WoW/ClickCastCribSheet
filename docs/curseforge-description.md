@@ -44,6 +44,10 @@ Built for **WoW Forever**.
 ### Dual spec
 - Click casts for spells you do not know right now show greyed, marked *not in this spec*.
 
+### Help tour
+- A short tour points at each part of the panel and explains it.
+- It shows once on a first install. Run it any time from the gear menu, or with `/ccc tour`.
+
 ### Fits your screen
 - Put the keys and mouse at the bottom, top, left or right, or hide them for a list-only view.
 - Separate size settings for the panel and the tooltip.
@@ -60,6 +64,7 @@ Built for **WoW Forever**.
 | `/ccc edit` | Open the game's Click Casting window |
 | `/ccc minimap` | Show or hide the minimap button |
 | `/ccc dump` | Print the current tab's list in chat |
+| `/ccc tour` | Show the help tour |
 
 ## Good to know
 

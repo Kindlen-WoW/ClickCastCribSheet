@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.13]
+
+A short help tour of the panel.
+
+### New
+
+- A help tour points at each part of the panel and explains it
+- It shows once on a first install
+- Run it any time from the gear menu, or with `/ccc tour`
+
 ## [0.7.12]
 
 The Click Cast tab shows what your mouse really does where it points.

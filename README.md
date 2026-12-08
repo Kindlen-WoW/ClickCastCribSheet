@@ -18,6 +18,10 @@ A cheat sheet for WoW Forever click casting. It helps you learn your click casts
   Pick which of your characters see the panel. Show or hide the minimap button.
 - A round C³S button on the minimap. Left-click: show or hide. Right-click: options. Drag to move.
 
+## Help tour
+A short tour outlines each part of the panel in gold and explains it, with Back and Next.
+It shows once on a first install. Run it any time: gear menu > _Help Tour_, or `/ccc tour`.
+
 ## Where the pointer is
 The Click Cast tab shows what a click really does where your mouse points:
 - **Over a unit frame:** click casts light up. Mouse keybinds turn grey (they do not fire there).

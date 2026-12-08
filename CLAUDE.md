@@ -70,6 +70,7 @@ being a macro index, pet action names.
 | `media/` | In-game textures (`icon.tga`, `minimap.tga`), made by `tools/make_logo.py`. Shipped in the zip |
 | `docs/images/` | **Public** screenshots for the README and CurseForge (raw GitHub URLs). `screenshots/` is private, not in git |
 | `art/` | CurseForge logo (`logo.png` 400x400, `logo-1024.png`). Not shipped |
+| `Tour.lua` | Help tour: gold outline + note box per step (`ns.TOUR_STEPS`), `db.tourSeen` (first install only) |
 | `Options.lua` | Options page: lock, keys+mouse side, per-character show/hide |
 | `tests/ClickCastCribSheet_Tests/` | Test addon for wowless (never install it in the game) |
 | `tools/` | `package.sh` (build the zip), `wowless.sh` (run tests), `make_logo.py` (logo + textures) |

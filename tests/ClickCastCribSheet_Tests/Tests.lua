@@ -314,6 +314,16 @@ test("minimap button hides and moves", function()
     ok(math.abs(x) < 0.01 and y > 0, "angle 90 is at the top")
 end)
 
+test("help tour: first install only", function()
+    local old = ClickCastCribSheetDB
+    ClickCastCribSheetDB = nil
+    eq(ns:InitDB().tourSeen, false, "new install sees the tour")
+    ClickCastCribSheetDB = { dbVersion = 2, chars = {} }
+    eq(ns:InitDB().tourSeen, true, "old players skip it")
+    ClickCastCribSheetDB = old
+    ns:InitDB()
+end)
+
 test("v2 data gets minimap defaults", function()
     local old = ClickCastCribSheetDB
     ClickCastCribSheetDB = { dbVersion = 2, chars = {} }
@@ -750,11 +760,64 @@ test("middle button shows click cast and key, with its name", function()
     ns:RefreshBindings()
 end)
 
+test("help tour steps through the panel", function()
+    SetKeys()
+    SetProfile()
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    ns.db.footerSide = "BOTTOM"
+    ns:TogglePanel(true)
+    ns:SelectTab("keys")
+    GearMenu():Click("Help Tour")
+    local t = ns.tour
+    ok(t:IsShown() and t.outline:IsShown(), "tour and outline shown")
+    eq(ns.db.tab, "clicks", "tour uses the Click Cast tab")
+    eq(ns.db.tourSeen, true, "marked as seen")
+    eq(t.title:GetText(), "Welcome to Click Cast Crib Sheet", "step 1")
+    ok(not t.back:IsEnabled(), "no Back on step 1")
+    local titles = { t.title:GetText() }
+    for _ = 1, 20 do
+        if t.next:GetText() == "Done" then break end
+        t.next:GetScript("OnClick")(t.next)
+        titles[#titles + 1] = t.title:GetText()
+    end
+    local all = table.concat(titles, "|")
+    ok(all:find("Click casts", 1, true), "click casts step: " .. all)
+    ok(all:find("Modifier keys", 1, true), "keys step")
+    ok(all:find("The mouse", 1, true), "mouse step")
+    ok(all:find("Gear menu", 1, true), "gear step")
+    eq(titles[#titles], "That's it", "last step")
+    t.back:GetScript("OnClick")(t.back)
+    ok(t.title:GetText() ~= "That's it", "Back works")
+    t.next:GetScript("OnClick")(t.next)
+    t.next:GetScript("OnClick")(t.next) -- Done
+    ok(not t:IsShown() and not t.outline:IsShown(), "Done closes")
+
+    -- List only: steps for the keys and mouse are skipped.
+    ns.db.footerSide = "NONE"
+    ns:ApplyPanelSettings()
+    ns:StartTour()
+    titles = { t.title:GetText() }
+    for _ = 1, 20 do
+        if t.next:GetText() == "Done" then break end
+        t.next:GetScript("OnClick")(t.next)
+        titles[#titles + 1] = t.title:GetText()
+    end
+    all = table.concat(titles, "|")
+    ok(not all:find("Modifier keys", 1, true), "no keys step when hidden: " .. all)
+    ok(not all:find("The mouse", 1, true), "no mouse step when hidden")
+    ns:TogglePanel(false)
+    ok(not t:IsShown(), "hiding the panel ends the tour")
+    ns.db.footerSide = "BOTTOM"
+    ns:TogglePanel(true)
+    ns:ApplyPanelSettings()
+end)
+
 test("gear menu items", function()
     local m = GearMenu()
     local texts = {}
     for _, it in ipairs(m.items) do texts[#texts + 1] = it.text or "---" end
-    eq(table.concat(texts, ","), "Options,Edit Click Casting,Edit Key Bindings,---,"
+    eq(table.concat(texts, ","), "Options,Edit Click Casting,Edit Key Bindings,Help Tour,---,"
         .. (ns.db.locked and "Unlock Panel" or "Lock Panel") .. ",Hide Panel", "items")
     local was = ns.db.locked
     m:Click(was and "Unlock Panel" or "Lock Panel")

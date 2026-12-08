@@ -194,6 +194,7 @@ function ns:FillGearMenu(root)
     root:CreateButton("Options", function() ns:OpenOptions() end)
     root:CreateButton("Edit Click Casting", function() ns:OpenClickCastSetup() end)
     root:CreateButton("Edit Key Bindings", function() ns:OpenKeybindSetup() end)
+    root:CreateButton("Help Tour", function() ns:StartTour() end)
     root:CreateDivider()
     root:CreateButton(ns.db.locked and "Unlock Panel" or "Lock Panel", function()
         ns.db.locked = not ns.db.locked
