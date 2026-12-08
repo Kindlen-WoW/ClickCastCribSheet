@@ -65,6 +65,49 @@ function ns:CheckSpellStates()
     return changed
 end
 
+-- "/ccc why <name>": print everything the "can cast now" check sees for matching rows (for bug reports).
+function ns:ExplainSpell(text)
+    text = (text or ""):lower()
+    if text == "" then return self:Print("Usage: /ccc why <spell name>") end
+    self:RefreshKeybinds()
+    local function v(f, ...)
+        if not f then return "no API" end
+        local ok, a, b = pcall(f, ...)
+        if not ok then return "error" end
+        if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return "secret" end
+        return tostring(a) .. (b ~= nil and (", " .. tostring(b)) or "")
+    end
+    local group, nGroups, specName = ns.SpecInfo()
+    self:Print(string.format("Spec group %s of %s, name %s", tostring(group), tostring(nGroups), tostring(specName)))
+    local n = 0
+    for _, list in ipairs({ self.bindings or {}, self.keyItems or {} }) do
+        for _, b in ipairs(list) do
+            if not b.header and not b.note and (b.name or ""):lower():find(text, 1, true) then
+                n = n + 1
+                local spell = SpellOf(b)
+                local id = spell
+                if type(spell) == "string" and C_Spell and C_Spell.GetSpellInfo then
+                    local info = C_Spell.GetSpellInfo(spell)
+                    id = info and info.spellID
+                end
+                self:Print(string.format("|cffffd100%s|r = %s  (%s)", b.comboText or "?", b.name or "?",
+                    b.info and "click cast" or ("binding: " .. tostring(b.command))))
+                self:Print(string.format("  spell=%s macro=%s id=%s  greyed=%s", tostring(b.spell), tostring(b.macro),
+                    tostring(id), tostring(b.off)))
+                if id and type(id) == "number" then
+                    self:Print(string.format("  IsSpellKnown=%s  IsPlayerSpell=%s  InSpellBook=%s  Usable=%s",
+                        v(C_SpellBook and C_SpellBook.IsSpellKnown, id), v(IsPlayerSpell, id),
+                        v(C_SpellBook and C_SpellBook.IsSpellInSpellBook, id), v(C_Spell and C_Spell.IsSpellUsable, id)))
+                end
+                if b.key and GetBindingAction then
+                    self:Print("  GetBindingAction(" .. b.key .. ") = " .. tostring(GetBindingAction(b.key)))
+                end
+            end
+        end
+    end
+    if n == 0 then self:Print("No row matches \"" .. text .. "\".") end
+end
+
 -- Forms, stances and spells learned change what can be cast: the poller checks again.
 function ns:SPELL_UPDATE_USABLE() self.usableDirty = true end
 ns.UPDATE_SHAPESHIFT_FORM = ns.SPELL_UPDATE_USABLE

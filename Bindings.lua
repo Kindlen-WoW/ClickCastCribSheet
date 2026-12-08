@@ -181,6 +181,22 @@ function ns.ActiveSpecGroup()
     return ok and tonumber(g) or nil
 end
 
+-- Dual spec for the header: group (1 or 2), number of groups, and the spec's name and icon when the game
+-- has one (classic talent trees may have no named specialization: then name is nil).
+function ns.SpecInfo()
+    local group = ns.ActiveSpecGroup()
+    local okN, n = pcall(GetNumSpecGroups or error)
+    n = okN and tonumber(n) or 1
+    local name, icon
+    local S = C_SpecializationInfo
+    local okI, index = pcall(S and S.GetSpecialization or GetSpecialization or error, false, false, group)
+    if okI and type(index) == "number" and index > 0 then
+        local okS, _, specName, _, specIcon = pcall(S and S.GetSpecializationInfo or GetSpecializationInfo or error, index)
+        if okS and type(specName) == "string" and specName ~= "" then name, icon = specName, specIcon end
+    end
+    return group, n, name, icon
+end
+
 local function InfoKey(i)
     return table.concat({ tostring(i.type), tostring(i.actionID), tostring(i.button), tostring(i.modifiers) }, ":")
 end

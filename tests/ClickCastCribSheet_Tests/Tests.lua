@@ -77,7 +77,11 @@ local function InstallFakes()
     -- Fakes fall back to the real tables, so the game's own code keeps working.
     SaveGlobal("C_SpellBook", setmetatable({ IsSpellKnown = function(id) return not fake.unknown[id] end },
         { __index = C_SpellBook }))
-    SaveGlobal("C_SpecializationInfo", setmetatable({ GetActiveSpecGroup = function() return fake.specGroup end },
+    fake.numSpecGroups = 1
+    SaveGlobal("GetNumSpecGroups", function() return fake.numSpecGroups end)
+    SaveGlobal("C_SpecializationInfo", setmetatable({ GetActiveSpecGroup = function() return fake.specGroup end,
+        GetSpecialization = function() return fake.specIndex end,
+        GetSpecializationInfo = function(i) if i == 3 then return 264, "Restoration", "", 136052 end end },
         { __index = C_SpecializationInfo }))
     saved.IsDown = ns.IsDown
     ns.IsDown = function(m) return fake.held[m] == true end
@@ -494,6 +498,23 @@ test("header: view menu, side button, minimize", function()
     eq(p:GetHeight(), full, "full height back")
 end)
 
+test("header shows the active spec with dual spec", function()
+    ns:TogglePanel(true)
+    local p = ns.panel
+    fake.numSpecGroups, fake.specGroup, fake.specIndex = 1, 1, nil
+    ns:UpdatePanel()
+    ok(not p.spec:IsShown(), "one spec: nothing shown")
+    fake.numSpecGroups, fake.specGroup = 2, 2
+    ns:UpdatePanel()
+    ok(p.spec:IsShown(), "dual spec shown")
+    ok(p.spec.text:GetText():find("Spec 2", 1, true), "no spec name: Spec 2")
+    fake.specIndex = 3
+    ns:UpdatePanel()
+    ok(p.spec.text:GetText():find("Restoration", 1, true), "spec name shown")
+    fake.numSpecGroups, fake.specGroup, fake.specIndex = 1, 1, nil
+    ns:UpdatePanel()
+end)
+
 test("gaming mouse: left-handed mode and swap buttons", function()
     SetProfile()
     ns:RefreshBindings()
@@ -815,6 +836,9 @@ test("spells you cannot cast now are greyed (other spec, wrong form)", function(
     ns:RefreshBindings()
     ns:RefreshKeybinds()
     ok(not FindRow(ns.bindings, function(b) return b.off == "now" end), "no usable check without the API")
+    ns:Slash("why water")
+    ns:Slash("why nothing-like-this")
+    ns:Slash("why")
 end)
 
 test("minimap zoom on Shift + wheel flashes the wheel key", function()

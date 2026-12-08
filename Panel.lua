@@ -587,6 +587,23 @@ function ns:CreatePanel()
     p.side = MakeSideButton(p)
     p.side:SetPoint("RIGHT", p.gear, "LEFT", -2, 0)
 
+    -- Dual spec: which spec is active, between the view menu and the header buttons.
+    p.spec = CreateFrame("Frame", nil, p)
+    p.spec:SetHeight(18)
+    p.spec:SetPoint("LEFT", p.view, "RIGHT", 4, 0)
+    p.spec:SetPoint("RIGHT", p.side, "LEFT", -4, 0)
+    p.spec.text = Text(p.spec, "small", "RIGHT")
+    p.spec.text:SetAllPoints()
+    p.spec.text:SetWordWrap(false)
+    p.spec:SetScript("OnEnter", function(f)
+        local group, n, name = ns.SpecInfo()
+        GameTooltip:SetOwner(f, "ANCHOR_TOP")
+        GameTooltip:SetText("Spec " .. tostring(group) .. " of " .. n .. (name and (": " .. name) or ""))
+        GameTooltip:AddLine("Click casts for spells you do not know in this spec are greyed.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    p.spec:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
     -- A long bar under the header, as on the damage meter.
     p.headerBar = p:CreateTexture(nil, "ARTWORK")
     p.headerBar:SetColorTexture(0.6, 0.6, 0.6, 0.6)
@@ -1123,6 +1140,12 @@ function ns:UpdatePanel()
     -- Header
     local view = self:CurrentView()
     for _, v in ipairs(ns.VIEWS) do if v.key == view then p.view.text:SetText(v.label) end end
+    local group, nGroups, specName, specIcon = ns.SpecInfo()
+    p.spec:SetShown(nGroups > 1 and group ~= nil)
+    if nGroups > 1 and group then
+        p.spec.text:SetText((specIcon and ("|T" .. specIcon .. ":14:14|t ") or "")
+            .. "|cffd0d0d0" .. (specName or ("Spec " .. group)) .. "|r")
+    end
     local side = onKeys and db.keyboardSide or db.footerSide
     p.side.chevron:SetShown(side ~= "NONE" and side ~= "ONLY")
     p.side.mouseIcon:SetShown(side == "ONLY")

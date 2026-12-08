@@ -172,7 +172,7 @@ ns.PLAYER_ENTERING_WORLD = ns.SPELLS_CHANGED
 local HELP = {
     "/ccc - show or hide the panel (for this character)",
     "/ccc options - open the options window",
-    "/ccc clicks | keys - switch tab",
+    "/ccc list | grid | keys - switch view",
     "/ccc keydefaults reset - undo every \"this is the default\" fix",
     "/ccc minimap - show or hide the minimap button",
     "/ccc lock - lock or unlock the panel",
@@ -182,6 +182,7 @@ local HELP = {
     "/ccc dump - print every click cast in chat",
     "/ccc edit - open the game's Click Casting window",
     "/ccc tour - a short tour of the panel",
+    "/ccc why <spell> - show why a spell is greyed or not (for bug reports)",
 }
 
 function ns:Slash(msg)
@@ -220,6 +221,8 @@ function ns:Slash(msg)
     elseif cmd == "debug" then
         self.debug = not self.debug
         self:Print("Debug messages " .. (self.debug and "on. /ccc debug again to stop." or "off."))
+    elseif cmd == "why" then
+        self:ExplainSpell(arg)
     elseif cmd == "refresh" then
         self:RefreshBindings()
         self:Print(#self.bindings .. " click casts found.")

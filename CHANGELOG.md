@@ -17,6 +17,8 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - The mouse picture is now a gaming mouse
 - Modifier keys are laid out like your keyboard: Windows or Mac
 - Options: Left-handed mode, with Swap buttons under it
+- With dual spec, the header shows which spec you are in
+- `/ccc why <spell>` shows why a spell is greyed or not
 
 ### Changes
 

@@ -112,6 +112,7 @@ The header works like Blizzard's damage meter:
 - **Gear menu**: _Options_, _Edit Click Casting_, _Edit Key Bindings_, _Help Tour_, _Lock Panel_ and _Hide Panel_.
 - **- / +**: shrink the panel to the header, and back.
 - **x**: close.
+- With dual spec, the header also shows the spec you are in (its name, or _Spec 1_ / _Spec 2_).
 
 ## Commands
 | Command | What it does |
@@ -126,6 +127,7 @@ The header works like Blizzard's damage meter:
 | `/ccc reset` | Move the panel back to the middle |
 | `/ccc refresh` | Read your click casts again |
 | `/ccc dump` | Print every click cast in chat |
+| `/ccc why <spell>` | Print why a spell is greyed or not (for bug reports) |
 | `/ccc edit` | Open the game's Click Casting window (same as gear menu > _Edit Click Casting_) |
 
 ## Install
