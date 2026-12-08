@@ -113,6 +113,11 @@ user, then rebuild the zip.
 
 The changelog heading matches the TOC version.
 
+**Dev builds (from the release after 0.7.15 on):** while working, the version is the last published version plus
+a letter, raised once per batch handed to the user: `0.7.15a`, `0.7.15b`, ... Changelog lines go under the matching
+`## [0.7.15b]` heading. To publish: change the TOC to the next real number (`0.7.16`), merge the letter entries
+into one `## [0.7.16]` entry, rebuild; the user tests that build, then says "push + tag". Only real numbers get tags.
+
 ## Releases
 
 1. Check `## Version:` in the TOC matches the changelog heading.

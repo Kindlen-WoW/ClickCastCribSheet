@@ -98,9 +98,8 @@ When the cast ends, the panel goes back to normal. Instant spells flash for a mo
 The header works like Blizzard's damage meter:
 - **View menu** (left, with the down arrow): _Click Casts: List_, _Click Casts: Grid_ or _Key Bindings_.
   The header shows the view you are on.
-- **Arrow button**: show or hide the keys and mouse (or the keyboard). It points to where they are, or shows a minus while hidden.
-- In the keys and mouse area, four small arrows at the top right move it to the left, top, bottom or right of the list.
-  The lit arrow shows where it is now.
+- **Place button**: a menu puts the keys and mouse (or the keyboard) at the _Bottom_, _Top_, _Left_ or _Right_, or
+  _Hidden_. Its arrow points to where they are; a crossed-out eye means hidden.
 - **Gear menu**: _Options_, _Edit Click Casting_, _Edit Key Bindings_, _Help Tour_, _Lock Panel_ and _Hide Panel_.
 - **- / +**: shrink the panel to the header, and back.
 - **x**: close.

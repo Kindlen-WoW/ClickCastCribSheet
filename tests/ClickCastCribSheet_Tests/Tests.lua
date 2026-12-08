@@ -445,21 +445,27 @@ test("header: view menu, side button, minimize", function()
     picked[2][3]()
     eq(ns:CurrentView(), "grid", "menu picks grid")
     ns:SelectView("list")
-    -- Header toggle hides the box and brings it back where it was; corner arrows move it.
-    p.footerArrows.buttons.LEFT:GetScript("OnClick")(p.footerArrows.buttons.LEFT)
-    eq(ns.db.footerSide, "LEFT", "arrow moves the box left")
-    ok(p.side.chevron:IsShown() and not p.side.minus:IsShown(), "chevron while shown")
-    ns:ToggleBox()
-    eq(ns.db.footerSide, "NONE", "toggle hides")
-    ok(p.side.minus:IsShown() and not p.side.chevron:IsShown(), "minus while hidden")
-    ns:ToggleBox()
-    eq(ns.db.footerSide, "LEFT", "toggle shows it where it was")
+    -- Header side menu: five places, the current one picked; the icon follows.
+    local places = {}
+    local menu = { CreateRadio = function(_, text, isOn, set) places[#places + 1] = { text, isOn(), set } end }
+    ns:FillSideMenu(menu)
+    eq(#places, 5, "five places")
+    eq(places[1][1], "Bottom", "bottom first")
+    eq(places[1][2], true, "bottom picked")
+    eq(places[5][1], "Hidden", "hidden last")
+    places[3][3]() -- Left
+    eq(ns.db.footerSide, "LEFT", "menu moves the box left")
+    ok(p.side.chevron:IsShown(), "chevron while shown")
+    places[5][3]() -- Hidden
+    eq(ns.db.footerSide, "NONE", "menu hides")
+    ok(not p.side.chevron:IsShown(), "no chevron while hidden")
+    ok(p.side.eye:IsShown() or p.side.minus:IsShown(), "hidden icon")
     ns:SelectView("keys")
-    ns:ToggleBox()
-    eq(ns.db.keyboardSide, "NONE", "keys view hides the keyboard")
-    eq(ns.db.footerSide, "LEFT", "mouse box left alone")
-    ns:ToggleBox()
-    eq(ns.db.keyboardSide, "BOTTOM", "keyboard back at the bottom")
+    places = {}
+    ns:FillSideMenu(menu)
+    places[2][3]() -- Top
+    eq(ns.db.keyboardSide, "TOP", "keys view moves the keyboard")
+    eq(ns.db.footerSide, "NONE", "mouse box left alone")
     ns.db.footerSide, ns.db.keyboardSide = "BOTTOM", "BOTTOM"
     ns:SelectView("list")
     -- Minimize: header only, then back.

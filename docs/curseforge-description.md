@@ -60,7 +60,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 
 ### Fits your screen
 - A header like Blizzard's damage meter: pick the view from a menu, and minimize the panel to its header with one click.
-- Small arrows move the keys and mouse to the bottom, top, left or right. A header button hides them for a list-only view.
+- A header menu puts the keys and mouse at the bottom, top, left or right, or hides them for a list-only view.
 - Separate size settings for the panel and the tooltip.
 - Show the panel only on the characters you choose.
 - A short help tour explains each part on first install. Run it again with `/ccc tour`.

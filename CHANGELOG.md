@@ -11,8 +11,7 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - Minimap zoom on Shift + wheel lights up the wheel
 - Header view menu: Click Casts List, Click Casts Grid, Key Bindings
 - Minimize button: shrink the panel to its header, and back
-- Header arrow shows or hides the keys and mouse
-- Small arrows at the top of the keys and mouse move them
+- Header menu puts the keys and mouse at the bottom, top, left or right, or hides them
 - `/ccc list` and `/ccc grid` switch the view
 
 ### Changes
