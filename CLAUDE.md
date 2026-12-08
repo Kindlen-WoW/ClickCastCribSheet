@@ -86,7 +86,7 @@ being a macro index, pet action names.
   `ClickCastCribSheetKeyTooltip` (a GameTooltip needs a name) and slash command globals. Everything else is `local` or on `ns`.
 - The panel is plain (not secure) frames. It never casts anything. Keep it that way so it works in combat.
 - Player-facing text: plain and short.
-- Every player-visible change gets a line in `CHANGELOG.md` under `## [Unreleased]` (see below).
+- Every player-visible change gets a line in `changelog/CHANGELOG.md` under the current version heading (see below).
 
 ## Tests
 
@@ -99,7 +99,9 @@ anything about how the panel looks must also be tried in the game client by the 
 
 ## Changelog
 
-`CHANGELOG.md`, newest first. Each version: `## [X.Y.Z]`, a one-line summary, then `### New`, `### Changes`,
+`changelog/CHANGELOG.md` is the master (edit only this one), newest first. `tools/changelog.py` (run by
+`tools/package.sh`) writes `changelog/<version>.md` per release (to paste into CurseForge) and `changelog/latest.md`
+(uploaded by the release workflow via `.pkgmeta`). Each version: `## [X.Y.Z]`, a one-line summary, then `### New`, `### Changes`,
 `### Fixes` (leave out empty ones). One line per entry, about ten words, what changed and not how, for players.
 
 ## Version numbers

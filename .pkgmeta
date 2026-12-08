@@ -1,7 +1,7 @@
 package-as: ClickCastCribSheet
 
 manual-changelog:
-  filename: CHANGELOG.md
+  filename: changelog/latest.md
   markup-type: markdown
 
 ignore:
@@ -9,7 +9,7 @@ ignore:
   - .gitignore
   - .pkgmeta
   - CLAUDE.md
-  - CHANGELOG.md
+  - changelog
   - art
   - dist
   - docs

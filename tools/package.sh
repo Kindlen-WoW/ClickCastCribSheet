@@ -3,6 +3,7 @@
 # Unzip it into Interface/AddOns. Test files are left out.
 set -euo pipefail
 ADDON_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$ADDON_DIR/tools/changelog.py" >&2 # per-release files; fails if the TOC and changelog disagree
 VERSION="$(grep -m1 '^## Version:' "$ADDON_DIR/ClickCastCribSheet.toc" | awk '{print $3}')"
 OUT="$ADDON_DIR/dist/ClickCastCribSheet-$VERSION.zip"
 STAGE="$(mktemp -d)"
