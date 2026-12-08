@@ -676,7 +676,7 @@ function ns:CreatePanel()
     mouse:SetPoint("TOP", p.footer, "TOP", 0, -(KEYS_H + MIDDLE_ROOM))
     p.mouse, p.parts = mouse, mouse.parts
 
-    p.other = Text(p.footer, "small", "LEFT")
+    p.other = Text(p.footer, "small", "CENTER") -- wheel and Button 6+ lines, centred under the mouse
     p.other:SetPoint("BOTTOMLEFT", 2, 2)
     p.other:SetPoint("BOTTOMRIGHT", -2, 2)
 
