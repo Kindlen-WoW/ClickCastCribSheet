@@ -10,7 +10,8 @@ local PAD = 10
 local KEY_H = 30
 local MOUSE_W, MOUSE_H = 110, 140
 local MIDDLE_ROOM = 52 -- above the mouse: the middle button label (up to 3 lines: name, cast, key)
-local FOOTER_H = KEY_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
+local ARROW_ROW = 16 -- top of the keys/mouse box: the small arrows that move it
+local FOOTER_H = ARROW_ROW + KEY_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
 local LIST_W = WIDTH - 2 * PAD
 local FOOTER_W = WIDTH - 2 * PAD
 local GRID_LIST_W = 448 -- grid view: a wider panel
@@ -36,7 +37,7 @@ ns.VIEWS = {
     { key = "grid", label = "Click Casts: Grid" },
     { key = "keys", label = "Key Bindings" },
 }
-local SIDE_SHORT = { BOTTOM = "Bottom", TOP = "Top", LEFT = "Left", RIGHT = "Right", NONE = "Hidden" }
+
 
 local GOLD = { 1, 0.82, 0 }
 local READY_BG = { 0.95, 0.75, 0.1, 0.25 }
@@ -246,15 +247,6 @@ function ns:FillViewMenu(root)
     end
 end
 
--- Header button with a flat look that lights on hover.
-local function HeaderButton(p, w)
-    local b = MakeBox(p, w, 22, "Button")
-    b:SetScript("OnEnter", function(f) f:SetColors(UNLIT, EDGE_LIT) if f.tip then
-        GameTooltip:SetOwner(f, "ANCHOR_TOP"); GameTooltip:SetText(f.tip()); GameTooltip:Show() end end)
-    b:SetScript("OnLeave", function(f) f:SetColors(UNLIT, EDGE); GameTooltip:Hide() end)
-    return b
-end
-
 -- The view name with a down arrow, no box (like the damage meter's title).
 local function MakeViewButton(p)
     local b = CreateFrame("Button", nil, p)
@@ -283,26 +275,98 @@ local function MakeViewButton(p)
     return b
 end
 
--- Where the keys and mouse (or the keyboard) sit: one click moves them to the next place.
-function ns:CycleBoxSide()
-    local onKeys = self.db.tab == "keys"
-    local now = onKeys and self.db.keyboardSide or self.db.footerSide
-    local next = ns.FOOTER_SIDES[1]
-    for i, side in ipairs(ns.FOOTER_SIDES) do
-        if side == now then next = ns.FOOTER_SIDES[i % #ns.FOOTER_SIDES + 1] end
-    end
-    if onKeys then self:SetKeyboardSide(next) else self:SetFooterSide(next) end
+-- Where the keys and mouse (or the keyboard) sit. The view's own setting: footerSide on the click
+-- views, keyboardSide on Key Bindings. "NONE" = hidden; the last place shown is kept in <field>Last.
+local function SideField(self) return self.db.tab == "keys" and "keyboardSide" or "footerSide" end
+
+function ns:SetBoxSide(side)
+    local field = SideField(self)
+    if side ~= "NONE" then self.db[field .. "Last"] = side end
+    if field == "keyboardSide" then self:SetKeyboardSide(side) else self:SetFooterSide(side) end
 end
 
-local function MakeSideButton(p)
-    local b = HeaderButton(p, 58)
-    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    b.text:SetPoint("CENTER")
-    b:SetScript("OnClick", function() ns:CycleBoxSide() end)
-    b.tip = function()
-        return (ns.db.tab == "keys" and "Keyboard and mouse" or "Keys and mouse") .. ": click to move them"
+-- Header toggle: hide the keys and mouse, or show them again where they were.
+function ns:ToggleBox()
+    local field = SideField(self)
+    local now = self.db[field]
+    if now == "NONE" then
+        local last = self.db[field .. "Last"]
+        self:SetBoxSide((last and last ~= "NONE") and last or "BOTTOM")
+    else
+        self.db[field .. "Last"] = now
+        self:SetBoxSide("NONE")
     end
+end
+
+-- Chevron art (points right); turned for the other sides.
+local CHEVRON = "Interface\\ChatFrame\\ChatFrameExpandArrow"
+local TURN = { RIGHT = 0, BOTTOM = -math.pi / 2, LEFT = math.pi, TOP = math.pi / 2 }
+local function Chevron(parent, size)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetSize(size, size)
+    t:SetPoint("CENTER")
+    t:SetTexture(CHEVRON)
+    return t
+end
+local function Turn(t, side) if t.SetRotation then t:SetRotation(TURN[side] or 0) end end
+
+local function Tip(f, text)
+    f:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_TOP")
+        GameTooltip:SetText(type(text) == "function" and text() or text)
+        GameTooltip:Show()
+    end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Header button: a chevron toward where the box is, or a minus while it is hidden.
+local function MakeBoxToggle(p)
+    local b = CreateFrame("Button", nil, p)
+    b:SetSize(HEADER_BTN, HEADER_BTN)
+    b.chevron = Chevron(b, 16)
+    b.minus = b:CreateTexture(nil, "ARTWORK")
+    b.minus:SetSize(10, 2)
+    b.minus:SetPoint("CENTER")
+    b.minus:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    b:SetScript("OnClick", function() ns:ToggleBox() end)
+    Tip(b, function()
+        local what = ns.db.tab == "keys" and "keyboard and mouse" or "keys and mouse"
+        return (ns.db[SideField(ns)] == "NONE" and "Show the " or "Hide the ") .. what
+    end)
     return b
+end
+
+-- Four small chevrons at the top right of the box: put the box on that side of the list.
+-- The lit one shows where the box is now. Each has a tooltip.
+local ARROW_ORDER = { "LEFT", "TOP", "BOTTOM", "RIGHT" }
+local ARROW_TIP = { LEFT = "Move to the left", TOP = "Move to the top", BOTTOM = "Move to the bottom",
+    RIGHT = "Move to the right" }
+local function MakeSideArrows(box)
+    local row = CreateFrame("Frame", nil, box)
+    row:SetSize(4 * 14, 14)
+    row:SetPoint("TOPRIGHT", 0, 0)
+    row.buttons = {}
+    for i, side in ipairs(ARROW_ORDER) do
+        local b = CreateFrame("Button", nil, row)
+        b:SetSize(14, 14)
+        b:SetPoint("LEFT", (i - 1) * 14, 0)
+        b.chevron = Chevron(b, 14)
+        Turn(b.chevron, side)
+        b.side = side
+        b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+        b:SetScript("OnClick", function() ns:SetBoxSide(side) end)
+        Tip(b, ARROW_TIP[side])
+        row.buttons[side] = b
+    end
+    return row
+end
+
+-- Light the arrow for the box's place.
+local function PaintArrows(row, side)
+    for s, b in pairs(row.buttons) do
+        if s == side then b.chevron:SetVertexColor(1, 0.82, 0) else b.chevron:SetVertexColor(0.5, 0.5, 0.5) end
+    end
 end
 
 -- Minimize: "-" leaves only the header, "+" shows everything again (db.collapsed).
@@ -418,7 +482,7 @@ function ns:CreatePanel()
     p.gear = MakeGear(p)
     p.gear:SetPoint("RIGHT", p.collapse, "LEFT", -2, 0)
 
-    p.side = MakeSideButton(p)
+    p.side = MakeBoxToggle(p)
     p.side:SetPoint("RIGHT", p.gear, "LEFT", -2, 0)
 
     -- A long bar under the header, as on the damage meter.
@@ -493,24 +557,26 @@ function ns:CreatePanel()
     end
 
     local mouse = self:CreateMouse(p.footer)
-    mouse:SetPoint("TOP", p.footer, "TOP", 0, -(KEY_H + MIDDLE_ROOM))
+    mouse:SetPoint("TOP", p.footer, "TOP", 0, -(ARROW_ROW + KEY_H + MIDDLE_ROOM))
     p.mouse, p.parts = mouse, mouse.parts
 
     p.other = Text(p.footer, "small", "LEFT")
     p.other:SetPoint("BOTTOMLEFT", 2, 2)
+    p.footerArrows = MakeSideArrows(p.footer)
     p.other:SetPoint("BOTTOMRIGHT", -2, 2)
 
     -- Keybinding tab box: keyboard, and the mouse centred under it (keeps the panel narrow).
     local MOUSE_GAP = 8 + 30 -- gap under the keyboard + room for the middle button label
     p.keybox = CreateFrame("Frame", nil, p)
     p.keyboard = self:CreateKeyboard(p.keybox)
-    p.keyboard:SetPoint("TOPLEFT")
+    p.keyboard:SetPoint("TOPLEFT", 0, -ARROW_ROW)
     p.keymouse = self:CreateMouse(p.keybox)
     p.keymouse:SetPoint("TOP", p.keyboard, "BOTTOM", 0, -MOUSE_GAP)
     p.keymouse.wheel = Text(p.keybox, "small", "CENTER")
     p.keymouse.wheel:SetWidth(320)
     p.keymouse.wheel:SetPoint("TOP", p.keymouse, "BOTTOM", 0, -4)
-    p.keybox:SetSize(ns.KEYBOARD_W, ns.KEYBOARD_H + MOUSE_GAP + MOUSE_H + 34)
+    p.keyArrows = MakeSideArrows(p.keybox)
+    p.keybox:SetSize(ns.KEYBOARD_W, ARROW_ROW + ns.KEYBOARD_H + MOUSE_GAP + MOUSE_H + 34)
     p.keybox:Hide()
 
     -- Pressed keys / mouse buttons and toggle states, polled while the panel is on screen.
@@ -929,7 +995,11 @@ function ns:UpdatePanel()
     -- Header
     local view = self:CurrentView()
     for _, v in ipairs(ns.VIEWS) do if v.key == view then p.view.text:SetText(v.label) end end
-    p.side.text:SetText(SIDE_SHORT[onKeys and db.keyboardSide or db.footerSide] or "")
+    local side = onKeys and db.keyboardSide or db.footerSide
+    p.side.chevron:SetShown(side ~= "NONE")
+    p.side.minus:SetShown(side == "NONE")
+    Turn(p.side.chevron, side)
+    PaintArrows(onKeys and p.keyArrows or p.footerArrows, side)
     local plus = db.collapsed and "Plus" or "Minus"
     p.collapse:SetNormalTexture("Interface\\Buttons\\UI-" .. plus .. "Button-Up")
     p.collapse:SetPushedTexture("Interface\\Buttons\\UI-" .. plus .. "Button-Down")
@@ -996,7 +1066,7 @@ function ns:UpdatePanel()
         local k = p.keys[m]
         k:SetWidth(keyW)
         k:ClearAllPoints()
-        k:SetPoint("TOPLEFT", p.footer, "TOPLEFT", (i - 1) * (keyW + gap), -8)
+        k:SetPoint("TOPLEFT", p.footer, "TOPLEFT", (i - 1) * (keyW + gap), -(ARROW_ROW + 8))
         if held[m] then
             k:SetColors(LIT, EDGE_LIT)
             Color(k.label, WHITE)

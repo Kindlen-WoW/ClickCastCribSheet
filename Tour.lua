@@ -85,8 +85,9 @@ ns.TOUR_STEPS = {
           .. "cast spells, macros or items, and keys you changed from the game's default.",
       target = function(p) return p.view, p.view end },
     { title = "Header buttons",
-      text = "Bottom / Left / ...: click to move the keys and mouse.\n\nGear: Options, edit your click casts or "
-          .. "key bindings, and lock or hide the panel.\n\n- / +: shrink the panel to this header, and back.",
+      text = "Arrow: show or hide the keys and mouse. The small arrows at their top right move them.\n\n"
+          .. "Gear: Options, edit your click casts or key bindings, and lock or hide the panel.\n\n"
+          .. "- / +: shrink the panel to this header, and back.",
       target = function(p) return p.side, p.collapse end },
     { title = "That's it",
       text = "Run this tour again from the gear menu, or type /ccc tour.",

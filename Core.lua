@@ -29,6 +29,8 @@ local DEFAULTS = {
     hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)
     clickLayout = "list",      -- Click Cast tab: "list" (one row per cast) or "grid" (buttons x Shift/Ctrl/Alt)
     collapsed = false,         -- panel minimized to its header ("-" button)
+    footerSideLast = "BOTTOM",   -- where the keys and mouse go back to when shown again
+    keyboardSideLast = "BOTTOM", -- same for the keyboard
 }
 ns.DEFAULTS = DEFAULTS
 ns.DB_VERSION = 2
