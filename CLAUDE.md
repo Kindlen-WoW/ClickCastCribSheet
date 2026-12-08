@@ -75,7 +75,7 @@ being a macro index, pet action names.
 | `Tour.lua` | Help tour: gold outline + note box per step (`ns.TOUR_STEPS`), `db.tourSeen` (first install only) |
 | `Options.lua` | Options page: lock, keys+mouse side, per-character show/hide |
 | `tests/ClickCastCribSheet_Tests/` | Test addon for wowless (never install it in the game) |
-| `tools/` | `package.sh` (build the zip), `wowless.sh` (run tests), `make_logo.py` (logo + textures) |
+| `tools/` | `package.sh` (build the zip), `wowless.sh` (run tests), `make_logo.py` (logo + textures), `install-local.ps1` (run on the user's Windows PC: build here over ssh, copy, replace the AddOns folder) |
 
 ## Rules
 
