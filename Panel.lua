@@ -19,6 +19,8 @@ local TOP = PAD + 26 -- below the header
 local COLLAPSED_H = TOP - 2 -- minimized: the header only
 local BAR_H = 0      -- (was the bottom bar; Options and Edit now live in the gear menu)
 local VIEW_W = 168 -- the view menu button
+local HEADER_BTN = 18 -- minimize and close buttons
+local HEADER_Y = -(PAD - 2 + 11) -- middle of the header row
 -- Blizzard's gear button art (the damage meter's settings button). Fallback: the old options icon.
 local GEAR = {
     normal = "common-dropdown-a-button-settings-shadowless",
@@ -253,9 +255,13 @@ local function HeaderButton(p, w)
     return b
 end
 
+-- The view name with a down arrow, no box (like the damage meter's title).
 local function MakeViewButton(p)
-    local b = HeaderButton(p, VIEW_W)
-    b:SetPoint("TOPLEFT", PAD, -PAD + 2)
+    local b = CreateFrame("Button", nil, p)
+    b:SetSize(VIEW_W, 22)
+    b:SetPoint("TOPLEFT", PAD - 2, -PAD + 2)
+    b:SetScript("OnEnter", function(f) f.text:SetTextColor(1, 1, 1) end)
+    b:SetScript("OnLeave", function(f) f.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
     b.arrow = b:CreateTexture(nil, "ARTWORK")
     b.arrow:SetSize(18, 18)
     b.arrow:SetPoint("LEFT", 2, 0)
@@ -264,6 +270,7 @@ local function MakeViewButton(p)
     b.text:SetPoint("LEFT", b.arrow, "RIGHT", 2, 0)
     b.text:SetPoint("RIGHT", -4, 0)
     b.text:SetJustifyH("LEFT")
+    b.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     b:SetScript("OnClick", function(f)
         if MenuUtil and MenuUtil.CreateContextMenu then
             MenuUtil.CreateContextMenu(f, function(_, root) ns:FillViewMenu(root) end)
@@ -306,7 +313,7 @@ end
 
 local function MakeCollapseButton(p)
     local b = CreateFrame("Button", nil, p)
-    b:SetSize(18, 18)
+    b:SetSize(HEADER_BTN, HEADER_BTN)
     b:SetScript("OnClick", function() ns:SetCollapsed(not ns.db.collapsed) end)
     b:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
     b:SetScript("OnEnter", function(f)
@@ -393,18 +400,33 @@ function ns:CreatePanel()
     -- Header: [v View] ... [side] [gear] [-] [x]
     p.view = MakeViewButton(p)
 
+    -- Close: same size as minimize, inside the window, with a tooltip.
     p.close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
-    p.close:SetPoint("TOPRIGHT", 0, 0)
+    p.close:SetSize(HEADER_BTN, HEADER_BTN)
+    p.close:SetPoint("RIGHT", p, "TOPRIGHT", -PAD, HEADER_Y)
     p.close:SetScript("OnClick", function() ns:TogglePanel(false) end)
+    p.close:SetScript("OnEnter", function(f)
+        GameTooltip:SetOwner(f, "ANCHOR_TOP")
+        GameTooltip:SetText("Close")
+        GameTooltip:Show()
+    end)
+    p.close:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     p.collapse = MakeCollapseButton(p)
-    p.collapse:SetPoint("RIGHT", p.close, "LEFT", 0, 0)
+    p.collapse:SetPoint("RIGHT", p.close, "LEFT", -4, 0)
 
     p.gear = MakeGear(p)
     p.gear:SetPoint("RIGHT", p.collapse, "LEFT", -2, 0)
 
     p.side = MakeSideButton(p)
     p.side:SetPoint("RIGHT", p.gear, "LEFT", -2, 0)
+
+    -- A long bar under the header, as on the damage meter.
+    p.headerBar = p:CreateTexture(nil, "ARTWORK")
+    p.headerBar:SetColorTexture(0.6, 0.6, 0.6, 0.6)
+    p.headerBar:SetHeight(2)
+    p.headerBar:SetPoint("TOPLEFT", PAD - 4, -(TOP - 5))
+    p.headerBar:SetPoint("TOPRIGHT", -(PAD - 4), -(TOP - 5))
 
     -- List rows, in a box the layout can move. The mouse wheel scrolls it.
     p.list = CreateFrame("Frame", nil, p)
@@ -917,11 +939,13 @@ function ns:UpdatePanel()
         p.keybox:Hide()
         p.divider:Hide()
         p.poller:Hide() -- nothing to light up: stop polling
+        p.headerBar:Hide()
         p:SetHeight(COLLAPSED_H)
         return
     end
     p.list:Show()
     p.poller:Show()
+    p.headerBar:Show()
 
     -- Rows, from the scroll offset.
     local maxOffset = math.max(0, #list - maxRows)
