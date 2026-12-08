@@ -43,7 +43,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 - Every key that casts a **spell, macro or item**, from direct bindings and action bar keys.
 - Keys you **changed from the Blizzard default**.
 - A **keyboard picture** shows what each key does with the modifiers you hold.
-- Key bindings on mouse buttons and the wheel show on both tabs.
+- Key bindings on mouse buttons and the wheel show in every view.
 
 ### Tooltip at the pointer (optional)
 - Point at a party, raid or target frame: a small tooltip shows what each mouse button casts there.
@@ -59,7 +59,9 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 - Spells you cannot use in your current form or stance show greyed, marked *not usable now*.
 
 ### Fits your screen
-- Put the keys and mouse at the bottom, top, left or right, or hide them for a list-only view.
+- A header like Blizzard's damage meter: pick the view from a menu, and minimize the panel to its header with one click.
+- One click moves the keys and mouse to the bottom, top, left or right.
+- You can also hide them for a list-only view.
 - Separate size settings for the panel and the tooltip.
 - Show the panel only on the characters you choose.
 - A short help tour explains each part on first install. Run it again with `/ccc tour`.
@@ -71,9 +73,9 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 | `/ccc` | Show or hide the panel |
 | `/ccc options` | Settings |
 | `/ccc edit` | Open the game's Click Casting window |
-| `/ccc clicks`, `/ccc keys` | Switch tab |
+| `/ccc list`, `/ccc grid`, `/ccc keys` | Switch view |
 | `/ccc minimap` | Show or hide the minimap button |
-| `/ccc dump` | Print the current tab's list in chat |
+| `/ccc dump` | Print the current list in chat |
 | `/ccc tour` | Show the help tour |
 
 ## Good to know

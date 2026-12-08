@@ -1,5 +1,5 @@
--- Click Cast Crib Sheet: the panel. Two tabs (click casts, key bindings), a scrolling list,
--- the modifier keys and mouse box, and a bottom bar with Options and Edit.
+-- Click Cast Crib Sheet: the panel. A header like Blizzard's damage meter (view menu, quick
+-- layout button, gear menu, minimize, close), a scrolling list, and the modifier keys and mouse box.
 local _, ns = ...
 
 local WIDTH = 360
@@ -15,9 +15,10 @@ local LIST_W = WIDTH - 2 * PAD
 local FOOTER_W = WIDTH - 2 * PAD
 local GRID_LIST_W = 448 -- grid view: a wider panel
 local GRID_PAD = 4 -- grid view: space around the grid
-local TOP = PAD + 26 -- below the tabs
+local TOP = PAD + 26 -- below the header
+local COLLAPSED_H = TOP - 2 -- minimized: the header only
 local BAR_H = 0      -- (was the bottom bar; Options and Edit now live in the gear menu)
-local TAB_W = 136
+local VIEW_W = 168 -- the view menu button
 -- Blizzard's gear button art (the damage meter's settings button). Fallback: the old options icon.
 local GEAR = {
     normal = "common-dropdown-a-button-settings-shadowless",
@@ -26,7 +27,14 @@ local GEAR = {
     open = "common-dropdown-a-button-settings-open-shadowless",
 }
 ns.FOOTER_SIDES = { "BOTTOM", "TOP", "LEFT", "RIGHT", "NONE" }
-ns.TABS = { { key = "clicks", label = "Click Cast Crib Sheet" }, { key = "keys", label = "Keybinding Crib Sheet" } }
+-- The views in the header menu. "list" and "grid" are the Click Cast tab (db.tab = "clicks") with that
+-- db.clickLayout; "keys" is the Keybinding tab. The saved fields stay the same as before views.
+ns.VIEWS = {
+    { key = "list", label = "Click Casts: List" },
+    { key = "grid", label = "Click Casts: Grid" },
+    { key = "keys", label = "Key Bindings" },
+}
+local SIDE_SHORT = { BOTTOM = "Bottom", TOP = "Top", LEFT = "Left", RIGHT = "Right", NONE = "Hidden" }
 
 local GOLD = { 1, 0.82, 0 }
 local READY_BG = { 0.95, 0.75, 0.1, 0.25 }
@@ -211,15 +219,103 @@ end
 ---------------------------------------------------------------------------
 -- Build
 ---------------------------------------------------------------------------
-local function MakeTab(p, i, tab)
-    local t = MakeBox(p, TAB_W, 22, "Button")
-    t:SetPoint("TOPLEFT", PAD + (i - 1) * (TAB_W + 4), -PAD + 2)
-    t.text = t:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    t.text:SetPoint("CENTER")
-    t.text:SetText(tab.label)
-    t.key = tab.key
-    t:SetScript("OnClick", function() ns:SelectTab(tab.key) end)
-    return t
+-- The view now shown: "list", "grid" or "keys".
+function ns:CurrentView()
+    if self.db.tab == "keys" then return "keys" end
+    return self.db.clickLayout == "grid" and "grid" or "list"
+end
+
+function ns:SelectView(view)
+    if view == "keys" then return self:SelectTab("keys") end
+    if view ~= "list" and view ~= "grid" then return end
+    self.db.clickLayout = view
+    self:SelectTab("clicks")
+    if self.RefreshOptions then self:RefreshOptions() end
+end
+
+-- The view menu (radio choices, like the damage meter's meter type menu).
+function ns:FillViewMenu(root)
+    for _, v in ipairs(ns.VIEWS) do
+        if root.CreateRadio then
+            root:CreateRadio(v.label, function() return ns:CurrentView() == v.key end, function() ns:SelectView(v.key) end)
+        else
+            root:CreateButton(v.label, function() ns:SelectView(v.key) end)
+        end
+    end
+end
+
+-- Header button with a flat look that lights on hover.
+local function HeaderButton(p, w)
+    local b = MakeBox(p, w, 22, "Button")
+    b:SetScript("OnEnter", function(f) f:SetColors(UNLIT, EDGE_LIT) if f.tip then
+        GameTooltip:SetOwner(f, "ANCHOR_TOP"); GameTooltip:SetText(f.tip()); GameTooltip:Show() end end)
+    b:SetScript("OnLeave", function(f) f:SetColors(UNLIT, EDGE); GameTooltip:Hide() end)
+    return b
+end
+
+local function MakeViewButton(p)
+    local b = HeaderButton(p, VIEW_W)
+    b:SetPoint("TOPLEFT", PAD, -PAD + 2)
+    b.arrow = b:CreateTexture(nil, "ARTWORK")
+    b.arrow:SetSize(18, 18)
+    b.arrow:SetPoint("LEFT", 2, 0)
+    b.arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("LEFT", b.arrow, "RIGHT", 2, 0)
+    b.text:SetPoint("RIGHT", -4, 0)
+    b.text:SetJustifyH("LEFT")
+    b:SetScript("OnClick", function(f)
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(f, function(_, root) ns:FillViewMenu(root) end)
+        else -- no menu system: step to the next view
+            local next = 1
+            for i, v in ipairs(ns.VIEWS) do if v.key == ns:CurrentView() then next = i % #ns.VIEWS + 1 end end
+            ns:SelectView(ns.VIEWS[next].key)
+        end
+    end)
+    return b
+end
+
+-- Where the keys and mouse (or the keyboard) sit: one click moves them to the next place.
+function ns:CycleBoxSide()
+    local onKeys = self.db.tab == "keys"
+    local now = onKeys and self.db.keyboardSide or self.db.footerSide
+    local next = ns.FOOTER_SIDES[1]
+    for i, side in ipairs(ns.FOOTER_SIDES) do
+        if side == now then next = ns.FOOTER_SIDES[i % #ns.FOOTER_SIDES + 1] end
+    end
+    if onKeys then self:SetKeyboardSide(next) else self:SetFooterSide(next) end
+end
+
+local function MakeSideButton(p)
+    local b = HeaderButton(p, 58)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.text:SetPoint("CENTER")
+    b:SetScript("OnClick", function() ns:CycleBoxSide() end)
+    b.tip = function()
+        return (ns.db.tab == "keys" and "Keyboard and mouse" or "Keys and mouse") .. ": click to move them"
+    end
+    return b
+end
+
+-- Minimize: "-" leaves only the header, "+" shows everything again (db.collapsed).
+function ns:SetCollapsed(on)
+    self.db.collapsed = on and true or false
+    self:UpdatePanel()
+end
+
+local function MakeCollapseButton(p)
+    local b = CreateFrame("Button", nil, p)
+    b:SetSize(18, 18)
+    b:SetScript("OnClick", function() ns:SetCollapsed(not ns.db.collapsed) end)
+    b:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+    b:SetScript("OnEnter", function(f)
+        GameTooltip:SetOwner(f, "ANCHOR_TOP")
+        GameTooltip:SetText(ns.db.collapsed and "Show the panel" or "Minimize")
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
 end
 
 local function HasAtlas(name)
@@ -294,16 +390,21 @@ function ns:CreatePanel()
         p:SetBackdropColor(0, 0, 0, 0.85)
     end
 
-    -- Tabs
-    p.tabs = {}
-    for i, tab in ipairs(ns.TABS) do p.tabs[tab.key] = MakeTab(p, i, tab) end
+    -- Header: [v View] ... [side] [gear] [-] [x]
+    p.view = MakeViewButton(p)
 
     p.close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
     p.close:SetPoint("TOPRIGHT", 0, 0)
     p.close:SetScript("OnClick", function() ns:TogglePanel(false) end)
 
+    p.collapse = MakeCollapseButton(p)
+    p.collapse:SetPoint("RIGHT", p.close, "LEFT", 0, 0)
+
     p.gear = MakeGear(p)
-    p.gear:SetPoint("RIGHT", p.close, "LEFT", 0, 0)
+    p.gear:SetPoint("RIGHT", p.collapse, "LEFT", -2, 0)
+
+    p.side = MakeSideButton(p)
+    p.side:SetPoint("RIGHT", p.gear, "LEFT", -2, 0)
 
     -- List rows, in a box the layout can move. The mouse wheel scrolls it.
     p.list = CreateFrame("Frame", nil, p)
@@ -803,15 +904,24 @@ function ns:UpdatePanel()
     local maxRows = useGrid and GRID_MAX_ROWS or MAX_ROWS
     local ctx = not onKeys and self.mouseContext or nil
 
-    for key, t in pairs(p.tabs) do
-        if key == db.tab then
-            t:SetColors(LIT, EDGE_LIT)
-            Color(t.text, WHITE)
-        else
-            t:SetColors(UNLIT, EDGE)
-            Color(t.text, GOLD)
-        end
+    -- Header
+    local view = self:CurrentView()
+    for _, v in ipairs(ns.VIEWS) do if v.key == view then p.view.text:SetText(v.label) end end
+    p.side.text:SetText(SIDE_SHORT[onKeys and db.keyboardSide or db.footerSide] or "")
+    local plus = db.collapsed and "Plus" or "Minus"
+    p.collapse:SetNormalTexture("Interface\\Buttons\\UI-" .. plus .. "Button-Up")
+    p.collapse:SetPushedTexture("Interface\\Buttons\\UI-" .. plus .. "Button-Down")
+    if db.collapsed then
+        p.list:Hide()
+        p.footer:Hide()
+        p.keybox:Hide()
+        p.divider:Hide()
+        p.poller:Hide() -- nothing to light up: stop polling
+        p:SetHeight(COLLAPSED_H)
+        return
     end
+    p.list:Show()
+    p.poller:Show()
 
     -- Rows, from the scroll offset.
     local maxOffset = math.max(0, #list - maxRows)

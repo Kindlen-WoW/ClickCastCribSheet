@@ -94,15 +94,20 @@ are marked _(key)_. Plain left and right click (camera) are left out.
 The spell you are casting lights up blue: its row, its mouse button and its key. Other rows fade.
 When the cast ends, the panel goes back to normal. Instant spells flash for a moment.
 
-## Gear menu
-The gear button at the top right (next to the close button) opens a menu, the same kind as Blizzard's damage
-meter: _Options_, _Edit Click Casting_, _Edit Key Bindings_, _Lock Panel_ and _Hide Panel_.
+## Header
+The header works like Blizzard's damage meter:
+- **View menu** (left, with the down arrow): _Click Casts: List_, _Click Casts: Grid_ or _Key Bindings_.
+  The header shows the view you are on.
+- **Side button** (_Bottom_, _Top_, ...): one click moves the keys and mouse (or the keyboard) to the next place.
+- **Gear menu**: _Options_, _Edit Click Casting_, _Edit Key Bindings_, _Help Tour_, _Lock Panel_ and _Hide Panel_.
+- **- / +**: shrink the panel to the header, and back.
+- **x**: close.
 
 ## Commands
 | Command | What it does |
 |---|---|
 | `/ccc` | Show or hide the panel (for this character) |
-| `/ccc clicks`, `/ccc keys` | Switch tab |
+| `/ccc list`, `/ccc grid`, `/ccc keys` | Switch view (`/ccc clicks` = the click cast view you used last) |
 | `/ccc keydefaults reset` | Undo every "this is the default" fix |
 | `/ccc minimap` | Show or hide the minimap button |
 | `/ccc options` | Open the options window (same as gear menu > _Options_) |

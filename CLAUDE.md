@@ -65,7 +65,7 @@ being a macro index, pet action names.
 | `Input.lua` | Polls pressed keys / mouse buttons, wheel zoom flash, toggle On/Off labels (`ns.TOGGLES`) |
 | `Hover.lua` | Mouse pop-up next to the pointer over unit frames (`db.hoverPopup`, `GetMouseFoci`) |
 | `Casting.lua` | `UNIT_SPELLCAST_*` for the player: lights up the row, mouse button and key being cast |
-| `Panel.lua` | The panel: tabs, scrolling rows, modifier key caps, mouse picture, layout by `footerSide`, bottom bar |
+| `Panel.lua` | The panel: header (view menu `ns.VIEWS` = db.tab + db.clickLayout, side button, gear, minimize `db.collapsed`), scrolling rows, modifier key caps, mouse picture, layout by `footerSide` |
 | `Minimap.lua` | Round C³S minimap button (`db.minimap.hide`, `db.minimap.angle`) |
 | `media/` | In-game textures (`icon.tga`, `minimap.tga`), made by `tools/make_logo.py`. Shipped in the zip |
 | `docs/images/` | **Public** screenshots for the README and CurseForge (raw GitHub URLs). `screenshots/` is private, not in git |

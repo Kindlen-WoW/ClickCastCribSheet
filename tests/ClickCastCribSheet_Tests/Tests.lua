@@ -413,6 +413,58 @@ test("tabs switch the list, the box and the Edit button", function()
     eq(ns.db.tab, "clicks", "bad tab ignored")
 end)
 
+test("header: view menu, side button, minimize", function()
+    SetProfile()
+    SetKeys()
+    ns:RefreshBindings()
+    ns:TogglePanel(true)
+    ns.db.footerSide, ns.db.keyboardSide = "BOTTOM", "BOTTOM"
+    local p = ns.panel
+    ns:SelectView("grid")
+    eq(ns.db.tab, "clicks", "grid is the click tab")
+    eq(ns.db.clickLayout, "grid", "grid saved")
+    eq(p.view.text:GetText(), "Click Casts: Grid", "header names the view")
+    ok(p.grid:IsShown(), "grid shown")
+    ns:SelectView("keys")
+    eq(ns.db.tab, "keys", "keys view")
+    eq(ns.db.clickLayout, "grid", "grid kept for later")
+    eq(p.view.text:GetText(), "Key Bindings", "header keys")
+    ns:SelectView("list")
+    eq(ns:CurrentView(), "list", "list view")
+    ns:SelectView("nope")
+    eq(ns:CurrentView(), "list", "bad view ignored")
+    -- The view menu lists all three, with the current one picked.
+    local picked = {}
+    local root = { CreateRadio = function(_, text, isOn, set) picked[#picked + 1] = { text, isOn(), set } end }
+    ns:FillViewMenu(root)
+    eq(#picked, 3, "three views")
+    eq(picked[1][2], true, "list picked")
+    picked[2][3]()
+    eq(ns:CurrentView(), "grid", "menu picks grid")
+    ns:SelectView("list")
+    -- Side button: one click moves the box to the next place.
+    eq(p.side.text:GetText(), "Bottom", "side label")
+    ns:CycleBoxSide()
+    eq(ns.db.footerSide, "TOP", "moved to top")
+    eq(p.side.text:GetText(), "Top", "label follows")
+    ns:SelectView("keys")
+    ns:CycleBoxSide()
+    eq(ns.db.keyboardSide, "TOP", "keys view moves the keyboard")
+    eq(ns.db.footerSide, "TOP", "mouse box left alone")
+    ns.db.footerSide, ns.db.keyboardSide = "BOTTOM", "BOTTOM"
+    ns:SelectView("list")
+    -- Minimize: header only, then back.
+    local full = p:GetHeight()
+    ns:SetCollapsed(true)
+    ok(not p.list:IsShown() and not p.footer:IsShown(), "body hidden")
+    ok(p:GetHeight() < 60, "header only: " .. p:GetHeight())
+    ok(p.view:IsShown() and p.close:IsShown(), "header stays")
+    ok(not p.poller:IsShown(), "no polling while minimized")
+    ns:SetCollapsed(false)
+    ok(p.list:IsShown() and p.footer:IsShown(), "body back")
+    eq(p:GetHeight(), full, "full height back")
+end)
+
 test("hidden keys and mouse, and window size", function()
     SetProfile()
     ns:RefreshBindings()
@@ -970,7 +1022,8 @@ test("help tour steps through the panel", function()
     ok(all:find("Click casts", 1, true), "click casts step: " .. all)
     ok(all:find("Modifier keys", 1, true), "keys step")
     ok(all:find("The mouse", 1, true), "mouse step")
-    ok(all:find("Gear menu", 1, true), "gear step")
+    ok(all:find("Views", 1, true), "views step")
+    ok(all:find("Header buttons", 1, true), "header step")
     eq(titles[#titles], "That's it", "last step")
     t.back:GetScript("OnClick")(t.back)
     ok(t.title:GetText() ~= "That's it", "Back works")
@@ -1278,6 +1331,7 @@ local function RunAll()
     local pass, fail = 0, 0
     for _, t in ipairs(tests) do
         ns.db.clickLayout = "list" -- a failed test must not leave the grid on for the next ones
+        ns.db.collapsed = false
         local good, err = pcall(t.fn)
         if good then pass = pass + 1; Out("PASS " .. t.name)
         else fail = fail + 1; Out("FAIL " .. t.name .. ": " .. tostring(err)) end

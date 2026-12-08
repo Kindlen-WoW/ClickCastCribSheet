@@ -28,6 +28,7 @@ local DEFAULTS = {
     hoverTextOnly = false,     -- tooltip shows "Left: Flash Heal" lines instead of the mouse picture
     hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)
     clickLayout = "list",      -- Click Cast tab: "list" (one row per cast) or "grid" (buttons x Shift/Ctrl/Alt)
+    collapsed = false,         -- panel minimized to its header ("-" button)
 }
 ns.DEFAULTS = DEFAULTS
 ns.DB_VERSION = 2
@@ -190,6 +191,9 @@ function ns:Slash(msg)
     elseif cmd == "clicks" or cmd == "keys" then
         if not self.panel:IsShown() then self:TogglePanel(true) end
         self:SelectTab(cmd)
+    elseif cmd == "list" or cmd == "grid" then
+        if not self.panel:IsShown() then self:TogglePanel(true) end
+        self:SelectView(cmd)
     elseif cmd == "keydefaults" and arg == "reset" then
         for k in pairs(self.db.myDefaults) do self.db.myDefaults[k] = nil end
         self:RefreshKeybinds()

@@ -80,14 +80,14 @@ ns.TOUR_STEPS = {
           .. "light up.\n- In the world: key bindings and the game's defaults light up.\n"
           .. "- Over this panel: both show.",
       target = function(p) local m = BoxShown(p.mouse); return m, m end },
-    { title = "Two tabs",
-      text = "Click Cast Crib Sheet is this page.\n\nKeybinding Crib Sheet lists keys that cast spells, "
-          .. "macros or items, and keys you changed from the game's default.",
-      target = function(p) return p.tabs.clicks, p.tabs.keys end },
-    { title = "Gear menu",
-      text = "Options, edit your click casts or key bindings, and lock or hide the panel.\n\n"
-          .. "In Options you can also turn on a tooltip over unit frames.",
-      target = function(p) return p.gear, p.gear end },
+    { title = "Views",
+      text = "Click here to pick a view:\n- Click Casts: List\n- Click Casts: Grid\n- Key Bindings: keys that "
+          .. "cast spells, macros or items, and keys you changed from the game's default.",
+      target = function(p) return p.view, p.view end },
+    { title = "Header buttons",
+      text = "Bottom / Left / ...: click to move the keys and mouse.\n\nGear: Options, edit your click casts or "
+          .. "key bindings, and lock or hide the panel.\n\n- / +: shrink the panel to this header, and back.",
+      target = function(p) return p.side, p.collapse end },
     { title = "That's it",
       text = "Run this tour again from the gear menu, or type /ccc tour.",
       target = function(p) return p, p end },
@@ -226,6 +226,7 @@ function ns:StartTour()
     end
     self.db.tourSeen = true
     if not self.panel:IsShown() then self:TogglePanel(true) end
+    if self.db.collapsed then self:SetCollapsed(false) end
     if self.db.tab ~= "clicks" then self:SelectTab("clicks") end
     self.panel.offset = 0
     self:UpdatePanel()

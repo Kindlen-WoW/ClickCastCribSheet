@@ -2,17 +2,22 @@
 
 ## [0.7.15]
 
-Greyed-out spells you cannot cast now, and small layout fixes.
+A header like the damage meter, and greyed-out spells you cannot cast now.
 
 ### New
 
 - Key bindings for spells you do not know now show greyed
 - Spells not usable now (wrong form or stance) show greyed
 - Minimap zoom on Shift + wheel lights up the wheel
+- Header view menu: Click Casts List, Click Casts Grid, Key Bindings
+- Minimize button: shrink the panel to its header, and back
+- Header button moves the keys and mouse with one click
+- `/ccc list` and `/ccc grid` switch the view
 
 ### Changes
 
 - New addon list and CurseForge description
+- The two tabs are replaced by the view menu
 - More space around the grid
 - Keys and mouse sit in the middle on left and right layouts
 
