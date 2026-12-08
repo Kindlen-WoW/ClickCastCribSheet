@@ -37,6 +37,14 @@ Built for **WoW Forever**.
 - Clicks pass straight through it.
 - It can stay hidden until you hold a modifier that has real casts.
 
+### Grid view (optional)
+- See click casts as a grid: mouse buttons and wheel down the side, None / Shift / Ctrl / Alt across.
+- The column for the keys you hold lights up.
+- Turn it on in Options.
+
+### Cooldowns
+- A spell on cooldown shows a grey icon and the time left, so you do not try it.
+
 ### While you cast
 - The spell you are casting lights up blue in the list, on the mouse and on the keyboard.
 - Keys and mouse buttons you press light up too.

@@ -70,6 +70,8 @@ being a macro index, pet action names.
 | `media/` | In-game textures (`icon.tga`, `minimap.tga`), made by `tools/make_logo.py`. Shipped in the zip |
 | `docs/images/` | **Public** screenshots for the README and CurseForge (raw GitHub URLs). `screenshots/` is private, not in git |
 | `art/` | CurseForge logo (`logo.png` 400x400, `logo-1024.png`). Not shipped |
+| `Cooldown.lua` | Spells on cooldown: `ns:CooldownTag(b)` = red "(12s)"; GCD left out; secret values read in pcall |
+| `Grid.lua` | Click Cast tab grid view (`db.clickLayout = "grid"`): buttons x None/Shift/Ctrl/Alt; the rest is listed under it |
 | `Tour.lua` | Help tour: gold outline + note box per step (`ns.TOUR_STEPS`), `db.tourSeen` (first install only) |
 | `Options.lua` | Options page: lock, keys+mouse side, per-character show/hide |
 | `tests/ClickCastCribSheet_Tests/` | Test addon for wowless (never install it in the game) |
@@ -80,8 +82,8 @@ being a macro index, pet action names.
 - **Saved data must survive every update.** Never drop, rename or reinterpret a saved field without a migration
   in `ns:InitDB()`, and a test that runs it on an old-shaped table.
 - Saved data is account-wide. Per-character settings live in `db.chars["Name-Realm"]` (`ns.charKey`).
-- **Only one global:** `ClickCastCribSheet` (the test handle) plus the SavedVariables, the panel frame name and
-  slash command globals. Everything else is `local` or on `ns`.
+- **Only one global:** `ClickCastCribSheet` (the test handle) plus the SavedVariables, the panel frame name,
+  `ClickCastCribSheetKeyTooltip` (a GameTooltip needs a name) and slash command globals. Everything else is `local` or on `ns`.
 - The panel is plain (not secure) frames. It never casts anything. Keep it that way so it works in combat.
 - Player-facing text: plain and short.
 - Every player-visible change gets a line in `CHANGELOG.md` under `## [Unreleased]` (see below).

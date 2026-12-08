@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.7.14]
+
+A grid view for click casts, and cooldowns shown.
+
+### New
+
+- Grid view: mouse buttons and wheel down the side, None / Shift / Ctrl / Alt across
+- Each grid cell: click cast on top, key binding below
+- Grid: Left and Right show the game's camera and mouse look, and light up while held
+- Turn it on in Options: "Show click casts as a grid"
+- Casts with two or more keys stay in a list under the grid
+- Grid cells show a click cast tooltip and a key tooltip, stacked
+- Spells on cooldown show a grey icon and the time left
+
+### Changes
+
+- Lighter in raids: only your own casts are heard
+- Key scans wait until combat ends
+
+### Fixes
+
+- Edit Click Casting no longer opens Talents instead
+
 ## [0.7.13]
 
 A short help tour of the panel.

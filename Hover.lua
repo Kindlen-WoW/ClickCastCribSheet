@@ -181,7 +181,7 @@ function ns:HoverLines(held)
             elseif self.casting then
                 line = "|cff99ccff" .. label .. ":|r |cff99ccff" .. b.name .. "|r"
             else
-                line = "|cffffd100" .. label .. ":|r " .. b.name
+                line = "|cffffd100" .. label .. ":|r " .. b.name .. self:CooldownTag(b)
             end
             lines[#lines + 1] = line
         end

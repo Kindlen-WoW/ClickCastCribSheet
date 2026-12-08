@@ -77,8 +77,8 @@ function ns:InitInputHooks()
         ns.wheelUntil = GetTime() + WHEEL_FLASH
         Changed()
     end
-    Hook("CameraZoomIn", Wheel)
-    Hook("CameraZoomOut", Wheel)
+    Hook("CameraZoomIn", function() ns.wheelDir = "MOUSEWHEELUP"; Wheel() end)
+    Hook("CameraZoomOut", function() ns.wheelDir = "MOUSEWHEELDOWN"; Wheel() end)
 end
 
 function ns:WheelFlashing()
@@ -135,7 +135,7 @@ end
 
 function ns:CreateInputPoller(parent)
     local f = CreateFrame("Frame", nil, parent)
-    local since, sinceInput = 0, 0
+    local since, sinceInput, cdSince = 0, 0, 0
     f:SetScript("OnUpdate", function(_, elapsed)
         sinceInput = sinceInput + elapsed
         if sinceInput < INPUT_POLL then return end
@@ -149,6 +149,12 @@ function ns:CreateInputPoller(parent)
                 ns.toggleSig = sig
                 changed = true
             end
+        end
+        -- Cooldowns count down: redraw twice a second while one is shown, or after a cooldown event.
+        cdSince = cdSince + elapsed
+        if (ns.cdShown or ns.cdDirty) and cdSince >= 0.5 then
+            cdSince, ns.cdDirty = 0, false
+            changed = true
         end
         if changed then ns:UpdatePanel() end
     end)

@@ -22,10 +22,20 @@ A cheat sheet for WoW Forever click casting. It helps you learn your click casts
 A short tour outlines each part of the panel in gold and explains it, with Back and Next.
 It shows once on a first install. Run it any time: gear menu > _Help Tour_, or `/ccc tour`.
 
+## Grid view
+Options > _Show click casts as a grid_. Rows are the mouse buttons (Left, Middle, Right, Button 4, Button 5) and the wheel (down, up).
+Columns are no key, Shift, Ctrl and Alt. Each cell has two halves: the click cast on top, the mouse
+keybind under it. An empty half shows a dash. The column for the keys you hold lights up. Casts with two or more keys and Button 6 and up
+stay in a list under the grid.
+
+## Cooldowns
+A spell on cooldown shows a grey icon and the time left in red, such as _(12s)_. This shows in the list, the
+grid, the mouse picture and the tooltip. The global cooldown is left out. A spell with a charge left is ready.
+
 ## Where the pointer is
 The Click Cast tab shows what a click really does where your mouse points:
 - **Over a unit frame:** click casts light up. Mouse keybinds turn grey (they do not fire there).
-- **In the world:** mouse keybinds and the game's defaults (_Select / Camera_, _Interact / Turn_) light up.
+- **In the world:** mouse keybinds and the game's defaults (_Select / Rotate Camera_, _Interact / Mouse Look_) light up.
   Click casts turn grey.
 - **Over the panel:** both show, so the panel holds still while you read it.
 

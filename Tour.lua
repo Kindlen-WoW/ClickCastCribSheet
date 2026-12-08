@@ -25,6 +25,7 @@ end
 
 -- The list has no headers when there are only click casts: then every row is a click cast.
 local function ClickRows(p)
+    if p.grid and p.grid:IsVisible() then return p.grid, p.grid end
     local first, last = SectionRows(p, "Click casts")
     if first then return first, last end
     for _, r in ipairs(p.rows) do
@@ -64,7 +65,12 @@ ns.TOUR_STEPS = {
     { title = "Mouse keybinds",
       text = "Key bindings on mouse buttons and the wheel.\n\nThey fire when the mouse is over the open "
           .. "world, not over a unit frame.",
-      target = function(p) return SectionRows(p, "Mouse keybinds") end },
+      grid = "Key bindings on mouse buttons and the wheel are the bottom half of each grid cell.\n\nThey fire when "
+          .. "the mouse is over the open world, not over a unit frame.",
+      target = function(p)
+          if p.grid and p.grid:IsVisible() then return p.grid, p.grid end
+          return SectionRows(p, "Mouse keybinds")
+      end },
     { title = "Modifier keys",
       text = "Hold Shift, Ctrl or Alt:\n- Gold rows fire now.\n- Faded rows need one more key.\n"
           .. "- Nearly hidden rows are ruled out.\n\n\"+3 casts\" says how many casts that key adds.",
@@ -202,7 +208,7 @@ local function Show(self)
     local step = steps[t.index]
     t.step = step
     t.title:SetText(step.title)
-    t.body:SetText(step.text)
+    t.body:SetText(step.grid and p.grid:IsVisible() and step.grid or step.text)
     t.count:SetText(t.index .. " / " .. #steps)
     t.back:SetEnabled(t.index > 1)
     t.next:SetText(t.index == #steps and "Done" or "Next")

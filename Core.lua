@@ -27,6 +27,7 @@ local DEFAULTS = {
     hoverSkipDefaults = true,  -- ...but not when the held keys only give Target / Open Menu
     hoverTextOnly = false,     -- tooltip shows "Left: Flash Heal" lines instead of the mouse picture
     hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)
+    clickLayout = "list",      -- Click Cast tab: "list" (one row per cast) or "grid" (buttons x Shift/Ctrl/Alt)
 }
 ns.DEFAULTS = DEFAULTS
 ns.DB_VERSION = 2
@@ -100,7 +101,19 @@ function ns:RegisterEvent(event)
     pcall(events.RegisterEvent, events, event)
 end
 
+-- Events for one unit only: the game does not send other players' casts at all (cheaper in raids).
+function ns:RegisterUnitEvent(event, unit)
+    if not (events.RegisterUnitEvent and pcall(events.RegisterUnitEvent, events, event, unit)) then
+        self:RegisterEvent(event)
+    end
+end
+
 events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("ADDON_LOADED")
+-- The game's Click Casting window loads on demand: hook it when it loads (see Panel.lua).
+function ns:ADDON_LOADED(name)
+    if name == "Blizzard_ClickBindingUI" and self.HookClickBindingFrame then self:HookClickBindingFrame() end
+end
 function ns:PLAYER_LOGIN()
     self:InitDB()
     self:InitBindingHooks()
@@ -109,13 +122,14 @@ function ns:PLAYER_LOGIN()
     self:CreateHoverPopup()
     self:CreateMinimapButton()
     self:BuildOptions()
+    self:HookClickBindingFrame() -- if the game loaded it already
     for _, e in ipairs({ "MODIFIER_STATE_CHANGED", "SPELLS_CHANGED", "UPDATE_MACROS",
         "PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN",
         "UPDATE_BINDINGS", "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR",
-        "PLAYER_ENTERING_WORLD" }) do
+        "PLAYER_ENTERING_WORLD", "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "PLAYER_REGEN_ENABLED" }) do
         self:RegisterEvent(e)
     end
-    for _, e in ipairs(self.CAST_EVENTS) do self:RegisterEvent(e) end
+    for _, e in ipairs(self.CAST_EVENTS) do self:RegisterUnitEvent(e, "player") end
     self:RefreshBindings()
     self:Print("v" .. self.version .. " loaded. Type /ccc for help.")
     self:MaybeFirstTour()

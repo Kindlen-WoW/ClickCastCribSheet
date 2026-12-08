@@ -330,8 +330,15 @@ function ns:KeybindsChanged()
     self.keyTimerPending = true
     C_Timer.After(0.3, function()
         ns.keyTimerPending = false
+        -- In combat key bindings cannot change; only action bar contents do (procs, forms). Wait for
+        -- combat to end (PLAYER_REGEN_ENABLED) so a full key scan never runs mid-fight.
+        if InCombatLockdown() then return end
         if ns.keysDirty and ns.panel and ns.panel:IsShown() then ns:RefreshKeybinds() end
     end)
+end
+
+function ns:PLAYER_REGEN_ENABLED()
+    if self.keysDirty then self:KeybindsChanged() end
 end
 
 -- "This is the default": save the current keys as the default for this command, so the row goes away.

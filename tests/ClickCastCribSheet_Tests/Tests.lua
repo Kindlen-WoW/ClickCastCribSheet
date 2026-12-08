@@ -544,6 +544,125 @@ test("Click Cast tab also shows mouse keybinds", function()
     Hold()
 end)
 
+test("grid view: buttons by Shift / Ctrl / Alt", function()
+    SetProfile()
+    SetKeys()
+    fake.binds["SHIFT-BUTTON4"] = "MACRO Dispel All"
+    fake.binds["SHIFT-MOUSEWHEELDOWN"] = "SPELL Renew"
+    fake.binds["SHIFT-BUTTON1"] = "SPELL Purify"
+    ns:TogglePanel(true)
+    ns.db.footerSide = "BOTTOM"
+    ns:SelectTab("clicks")
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    local p = ns.panel
+    ns.optionsPanel.gridCheck:SetChecked(true)
+    ns.optionsPanel.gridCheck:GetScript("OnClick")(ns.optionsPanel.gridCheck)
+    eq(ns.db.clickLayout, "grid", "option on")
+    ok(p.grid:IsShown(), "grid shown")
+    -- rows: Left, Middle, Right, Button 4, Button 5; columns: None, Shift, Ctrl, Alt
+    local cells = p.grid.cells
+    eq(cells[1][2].binding.name, "Flash Heal", "Left + Shift")
+    eq(cells[3][2].binding.name, ns:ReadyFor("RightButton", { SHIFT = true }).name, "Right + Shift")
+    eq(cells[4][3].binding.info.type, ns.TYPE.Macro, "Button 4 + Ctrl macro")
+    ok(cells[4][2].key:GetText():find("Dispel All", 1, true), "key half")
+    ok(cells[4][2].name:GetText():find("-", 1, true), "no click cast: top half shows -")
+    ok(cells[1][2].key:GetText():find("Purify", 1, true), "click cast + key: key half")
+    eq(cells[5][1].key:GetText(), "|cff505050-|r", "no key: bottom half shows -")
+    ok(cells[1][1].key:GetText():find("Select / Rotate Camera", 1, true), "left: game default")
+    ok(cells[3][1].key:GetText():find("Interact / Mouse Look", 1, true), "right: game default")
+    -- Turning the camera with Shift held: no Shift key binding, so the plain one lights up.
+    fake.mouseContext, ns.mouseContext = "world", "world"
+    ns.mouseDown.RightButton = true
+    Hold("SHIFT")
+    ok(cells[3][1].bottom.pressed, "mouse look lit while the right button is held")
+    ns.mouseDown.RightButton = nil
+    ns:UpdatePanel()
+    ok(not cells[3][1].bottom.pressed, "goes dark on release")
+    fake.mouseContext, ns.mouseContext = nil, nil
+    Hold()
+    -- Hover a cell with both: two tooltips, the key one under the other.
+    cells[1][2]:GetScript("OnEnter")(cells[1][2])
+    ok(GameTooltip:IsShown(), "click cast tooltip")
+    ok(ns.keyTooltip and ns.keyTooltip:IsShown(), "key tooltip")
+    cells[1][2]:GetScript("OnLeave")(cells[1][2])
+    ok(not ns.keyTooltip:IsShown(), "both hide")
+    eq(cells[5][1].binding, nil, "empty cell")
+    -- Two-key casts, Button 7 and the wheel stay in the list under the grid.
+    local items = ns:GridLeftovers()
+    ok(FindRow(items, function(r) return r.button == "MiddleButton" end), "shift+ctrl middle listed")
+    ok(FindRow(items, function(r) return r.button == "Button7" end), "button 7 listed")
+    ok(not FindRow(items, function(r) return r.mouse and r.name:find("Renew", 1, true) end), "wheel keybind in the grid")
+    ok(cells[6][2].key:GetText():find("Renew", 1, true), "Shift + Wheel Down cell")
+    eq(p.grid.labels[7]:GetText(), "Wheel Up", "wheel up row last")
+    ok(not FindRow(items, function(r) return r.button == "LeftButton" and r.modKey == "SHIFT-" end), "grid casts not repeated")
+    ok(p.rows[1]:IsShown() and p.rows[1].binding.header, "list under the grid")
+    -- Held keys light the matching column.
+    Hold("SHIFT")
+    ok(cells[1][2]:GetAlpha() > 0.99, "shift column lit")
+    ok(cells[1][1]:GetAlpha() < 0.5, "no-key column dimmed")
+    Hold()
+    ok(cells[3][1]:GetAlpha() > 0.99, "no-key column lit")
+    ns:SetClickLayout("list")
+    ok(not p.grid:IsShown(), "list view hides the grid")
+    eq(p.rows[1].binding.name, "Click casts", "list back")
+end)
+
+test("spells on cooldown show the time left", function()
+    SetProfile()
+    SetKeys()
+    ns:TogglePanel(true)
+    ns.db.footerSide = "BOTTOM"
+    ns:SelectTab("clicks")
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    ns.CooldownOverride = function(b) if b.name == "Flash Heal" then return 12.3 end end
+    local p = ns.panel
+    Hold("SHIFT")
+    local row
+    for _, r in ipairs(p.rows) do if r:IsShown() and r.binding and r.binding.name == "Flash Heal" then row = r end end
+    ok(row, "flash heal row")
+    ok(row.name:GetText():find("(13s)", 1, true), "row shows time: " .. row.name:GetText())
+    ok(p.parts.LeftButton.label:GetText():find("(13s)", 1, true), "mouse shows time")
+    ns:SetClickLayout("grid")
+    ok(p.grid.cells[1][2].name:GetText():find("(13s)", 1, true), "grid cell shows time")
+    ns.CooldownOverride = nil
+    ns:UpdatePanel()
+    ok(not p.grid.cells[1][2].name:GetText():find("(", 1, true), "cooldown over")
+    ns:SetClickLayout("list")
+    Hold()
+    eq(ns.CooldownTime(75), "2m", "minutes")
+    eq(ns.CooldownTime(4000), "2h", "hours")
+    -- The real reader never errors, even for unknown names.
+    eq(ns:CooldownLeft({ name = "Not A Spell" }), nil, "no spell")
+end)
+
+test("Click Casting opens the spell window on its Spellbook tab", function()
+    local f = { tab = 1, talentTabID = 1, spellBookTabID = 2 }
+    function f:GetTab() return self.tab end
+    function f:SetTab(id) self.tab = id end
+    eq(ns.UseSpellbookTab(f), true, "switched from Talents")
+    eq(f.tab, 2, "on Spellbook")
+    eq(ns.UseSpellbookTab(f), false, "already on Spellbook")
+    eq(ns.UseSpellbookTab({}), false, "no tabs: left alone")
+    function f:SetTab() error("blocked") end
+    f.tab = 1
+    eq(ns.UseSpellbookTab(f), false, "an error is caught")
+end)
+
+test("key scan waits for combat to end", function()
+    local old, called = ns.KeybindsChanged, 0
+    ns.KeybindsChanged = function() called = called + 1 end
+    ns.keysDirty = false
+    ns:PLAYER_REGEN_ENABLED()
+    eq(called, 0, "nothing to do")
+    ns.keysDirty = true
+    ns:PLAYER_REGEN_ENABLED()
+    eq(called, 1, "scan after combat")
+    ns.KeybindsChanged = old
+    ns.keysDirty = false
+end)
+
 test("pressed keys go dark when released", function()
     local down = {}
     local oldKey, oldMouse = IsKeyDown, IsMouseButtonDown
@@ -702,8 +821,8 @@ test("pointer place: unit frame lights click casts, world lights keybinds", func
     eq(ns.mouseContext, "world", "world")
     ok(Label("MiddleButton"):find("Toggle Autorun", 1, true), "middle: key: " .. Label("MiddleButton"))
     ok(Label("MiddleButton"):find("Click cast: Purify", 1, true), "middle: click cast as grey note: " .. Label("MiddleButton"))
-    ok(Label("LeftButton"):find("Select / Camera", 1, true), "left: game default")
-    ok(Label("RightButton"):find("Interact / Turn", 1, true), "right: game default")
+    ok(Label("LeftButton"):find("Select / Rotate Camera", 1, true), "left: game default")
+    ok(Label("RightButton"):find("Interact / Mouse Look", 1, true), "right: game default")
     eq(RowState("Purify"), ns.NEXT, "click cast row faded in the world")
     eq(RowState("Toggle Autorun"), ns.READY, "keybind row lit in the world")
 
@@ -1092,6 +1211,7 @@ local function RunAll()
     InstallFakes()
     local pass, fail = 0, 0
     for _, t in ipairs(tests) do
+        ns.db.clickLayout = "list" -- a failed test must not leave the grid on for the next ones
         local good, err = pcall(t.fn)
         if good then pass = pass + 1; Out("PASS " .. t.name)
         else fail = fail + 1; Out("FAIL " .. t.name .. ": " .. tostring(err)) end
