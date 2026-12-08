@@ -19,7 +19,7 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - Options: Left-handed mode, with Swap buttons under it
 - With dual spec, the header shows which spec you are in
 - `/ccc why <spell>` shows why a spell is greyed or not
-- Wheel: blue when clicked, a blue up or down arrow when turned
+- Wheel: blue when clicked, a blue up or down arrow and line when turned
 
 ### Changes
 

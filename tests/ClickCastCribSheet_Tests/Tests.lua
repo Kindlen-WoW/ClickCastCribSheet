@@ -866,6 +866,8 @@ test("minimap zoom on Shift + wheel flashes the wheel key", function()
     ns:UpdatePanel()
     local m = ns.panel.mouse
     ok(m.MOUSEWHEELUP:IsShown() and not m.MOUSEWHEELDOWN:IsShown(), "blue up arrow on the wheel")
+    ns:RefreshKeybinds()
+    ok(ns.panel.other:GetText():find("|cff59b3ffWheel Up", 1, true), "wheel up line blue: " .. ns.panel.other:GetText())
     Minimap:SetZoom(0)
     eq(ns.wheelDir, "MOUSEWHEELDOWN", "zoom out = wheel down")
     ns:UpdatePanel()

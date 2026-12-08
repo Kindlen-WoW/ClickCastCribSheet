@@ -241,7 +241,8 @@ function ns:CreateMouse(parent)
         t:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
         if t.SetRotation then t:SetRotation(turn) end
         t:SetVertexColor(0.35, 0.7, 1, 1)
-        t:SetPoint("CENTER", wheel, dir == "MOUSEWHEELUP" and "TOP" or "BOTTOM", 0, dir == "MOUSEWHEELUP" and -3 or 3)
+        -- Just above and just below the wheel itself (the part is the taller wheel channel).
+        t:SetPoint("CENTER", wheel, "TOP", 0, dir == "MOUSEWHEELUP" and -3 or -35)
         t:Hide()
         mouse[dir] = t
     end
@@ -295,6 +296,12 @@ function ns.ShapeMouse(mouse, db)
             label:SetWidth(100)
         end
     end
+end
+
+-- A wheel line ("Wheel Up: Zoom In") turns blue while that way of the wheel was just turned.
+function ns.WheelLine(base, text)
+    if ns.wheelDir == base and ns:WheelFlashing() then return "|cff59b3ff" .. text .. "|r" end
+    return text
 end
 
 -- Re-shape every mouse picture (Options: left-handed, swap buttons).
@@ -1276,7 +1283,8 @@ function ns:UpdatePanel()
     end
     for _, r in ipairs(self.mouseRows or {}) do -- wheel and buttons 6+ keybinds
         if r.modKey == key and not r.part then
-            extra[#extra + 1] = ns.KeyText(select(2, ns.ParseKey(r.key))) .. ": " .. r.name
+            local base = select(2, ns.ParseKey(r.key))
+            extra[#extra + 1] = ns.WheelLine(base, ns.KeyText(base) .. ": " .. r.name)
         end
     end
     p.other:SetText(table.concat(extra, "   "))

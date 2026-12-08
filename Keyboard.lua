@@ -202,7 +202,7 @@ function ns:UpdateKeyMouse(held, prefix)
     for _, base in ipairs({ "MOUSEWHEELUP", "MOUSEWHEELDOWN" }) do
         local action = GetBindingAction and GetBindingAction(prefix .. base)
         if action and action ~= "" then
-            wheel[#wheel + 1] = ns.KeyText(base) .. ": " .. tostring((ns.DescribeCommand(action)))
+            wheel[#wheel + 1] = ns.WheelLine(base, ns.KeyText(base) .. ": " .. tostring((ns.DescribeCommand(action))))
         end
     end
     m.wheel:SetText(table.concat(wheel, "\n"))
