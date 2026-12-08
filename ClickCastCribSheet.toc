@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cff66ccffClick Cast Crib Sheet|r
-## Notes: Opens the hidden click cast and key binding setup, then shows live what each click and key will do.
+## Notes: Opens the click cast and key binding setup, then shows live what each click and key will do.
 ## Author: Kindlen
 ## Version: 0.7.15
 ## Category-enUS: Action Bars

@@ -2,11 +2,11 @@
 
 **See what every click and key will do, before you press it.**
 
-Click casting and key bindings are powerful. But Blizzard buries them deep in the Options pages, and once you set them up, you have to remember them. Was Shift + Right click Riptide or Chain Heal? Does Ctrl + Button 4 do anything in the world?
+Click casting and key bindings are powerful. They are set up in the Options page, and once you set them up, you have to remember them. Was Shift + Right click Riptide or Chain Heal? Does Ctrl + Button 4 do anything in the world?
 
 Click Cast Crib Sheet fixes both problems:
 
-1. **One click to the setup.** Open the game's Click Casting and Key Bindings windows straight from the panel. No digging through menus.
+1. **One click to the setup.** Open the game's Click Casting and Key Bindings windows straight from the panel.
 2. **See the result live.** The panel shows every click cast and key binding you have. It changes in real time as you move the mouse and hold keys:
    - Hold **Shift**, **Ctrl** or **Alt** and the casts that will fire light up gold.
    - Point at a **unit frame** and your click casts light up.
@@ -19,7 +19,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 
 ## Features
 
-### Fast access to the hidden setup windows
+### Fast access to the setup windows
 - The panel's gear menu opens **Edit Click Casting** and **Edit Key Bindings**. `/ccc edit` opens Click Casting too.
 - Close the window and you are back in the game, not in the Game Menu.
 - The panel updates by itself when you change your bindings.
