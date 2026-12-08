@@ -67,7 +67,7 @@ being a macro index, pet action names.
 | `Casting.lua` | `UNIT_SPELLCAST_*` for the player: lights up the row, mouse button and key being cast |
 | `Panel.lua` | The panel: header (view menu `ns.VIEWS` = db.tab + db.clickLayout, side button, gear, minimize `db.collapsed`), scrolling rows, modifier key caps, mouse picture, layout by `footerSide` |
 | `Minimap.lua` | Round C³S minimap button (`db.minimap.hide`, `db.minimap.angle`) |
-| `media/` | In-game textures (`icon.tga`, `minimap.tga`), made by `tools/make_logo.py`. Shipped in the zip |
+| `media/` | In-game textures (`icon.tga`, `minimap.tga`) by `tools/make_logo.py`; `media/mouse/*.tga` (white masks, tinted; full-frame, flipped for `db.leftHanded`) by `tools/make_mouse.py`, whose printed boxes go in Panel.lua `MOUSE_BOXES`. Shipped in the zip |
 | `docs/images/` | **Public** screenshots for the README and CurseForge (raw GitHub URLs). `screenshots/` is private, not in git |
 | `art/` | CurseForge logo (`logo.png` 400x400, `logo-1024.png`). Not shipped |
 | `Cooldown.lua` | Spells on cooldown: `ns:CooldownTag(b)` = red "(12s)"; GCD left out; secret values read in pcall. `CheckSpellStates`: greys rows not known (`off="spec"`) or not usable now (`off="now"`) |

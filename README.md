@@ -25,6 +25,14 @@ Use it for a while and your hands learn the map on their own. It never casts any
   Pick which of your characters see the panel. Show or hide the minimap button.
 - A round C³S button on the minimap. Left-click: show or hide. Right-click: options. Drag to move.
 
+## Mouse and keys picture
+- The mouse is a gaming mouse: Left, Right, the wheel, and two thumb buttons (Button 4 and 5).
+- The modifier keys are laid out like the bottom left of your keyboard: Shift on top, then Ctrl, the Windows
+  key and Alt. On a Mac: fn, Control, Option and Command. Keys the game cannot use are greyed.
+- Options > _Left-handed mode_ mirrors the mouse: the thumb buttons go on the right.
+  _Swap buttons_ (under it, on by default): for players who swapped the mouse buttons in Windows or macOS.
+  The game's Left click then shows under your index finger, on the right.
+
 ## Help tour
 A short tour outlines each part of the panel in gold and explains it, with Back and Next.
 It shows once on a first install. Run it any time: gear menu > _Help Tour_, or `/ccc tour`.

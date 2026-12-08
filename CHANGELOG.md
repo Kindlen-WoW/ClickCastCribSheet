@@ -13,6 +13,9 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - Minimize button: shrink the panel to its header, and back
 - Header menu puts the keys and mouse at the bottom, top, left or right, or hides them
 - `/ccc list` and `/ccc grid` switch the view
+- The mouse picture is now a gaming mouse
+- Modifier keys are laid out like your keyboard: Windows or Mac
+- Options: Left-handed mode, with Swap buttons under it
 
 ### Changes
 

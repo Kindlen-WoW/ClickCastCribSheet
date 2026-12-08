@@ -29,6 +29,8 @@ local DEFAULTS = {
     hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)
     clickLayout = "list",      -- Click Cast tab: "list" (one row per cast) or "grid" (buttons x Shift/Ctrl/Alt)
     collapsed = false,         -- panel minimized to its header ("-" button)
+    leftHanded = false,        -- mouse picture mirrored: thumb buttons on the right
+    swapButtons = true,        -- left-handed: the game's Left click is under the index finger (buttons swapped in Windows)
 }
 ns.DEFAULTS = DEFAULTS
 ns.DB_VERSION = 2

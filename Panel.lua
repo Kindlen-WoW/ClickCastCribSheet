@@ -7,10 +7,13 @@ local ROW_H = 22
 local MAX_ROWS = 24 -- rows on screen; the mouse wheel scrolls the rest
 local GRID_MAX_ROWS = 10 -- rows under the grid (grid view)
 local PAD = 10
-local KEY_H = 30
-local MOUSE_W, MOUSE_H = 110, 140
+local KEY_H = 28 -- one modifier key cap
+local KEY_GAP = 3
+local KEYS_H = 2 * KEY_H + KEY_GAP + 8 -- two rows, like the bottom left of a keyboard (+ top margin)
+local KEY_U = 44 -- one key unit wide
+local MOUSE_W, MOUSE_H = 90, 150 -- the gaming mouse picture (media/mouse, tools/make_mouse.py)
 local MIDDLE_ROOM = 52 -- above the mouse: the middle button label (up to 3 lines: name, cast, key)
-local FOOTER_H = KEY_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
+local FOOTER_H = KEYS_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
 local LIST_W = WIDTH - 2 * PAD
 local FOOTER_W = WIDTH - 2 * PAD
 local GRID_LIST_W = 448 -- grid view: a wider panel
@@ -87,7 +90,16 @@ local function Text(parent, size, justify)
     return fs
 end
 
+local function Color(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 ns.MakeBox, ns.MakeText = MakeBox, Text
+
+-- Mac or Windows keyboard (the game can tell; it cannot tell the keyboard model). Tests set ns.forceMac.
+function ns.IsMac()
+    if ns.forceMac ~= nil then return ns.forceMac end
+    return IsMacClient and IsMacClient() and true or false
+end
+-- Mac key names on the key caps (WoW's Alt is the Option key, Meta is Command).
+local MAC_LABEL = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Opt", META = "Cmd" }
 ns.COLORS = { GOLD = GOLD, LIT = LIT, UNLIT = UNLIT, EDGE = EDGE, EDGE_LIT = EDGE_LIT,
     PRESSED = { 0.2, 0.55, 1, 0.85 }, PRESSED_EDGE = { 0.7, 0.9, 1, 1 } }
 
@@ -147,49 +159,151 @@ end
 ---------------------------------------------------------------------------
 -- Mouse picture (used on both tabs). Labels sit outside the mouse, so leave ~108 px each side.
 ---------------------------------------------------------------------------
+-- The picture is a gaming mouse made of white textures (tools/make_mouse.py) that are tinted.
+-- Every texture covers the whole mouse frame, so they line up; left-handed mode flips them.
+local MOUSE_MEDIA = "Interface\\AddOns\\ClickCastCribSheet\\media\\mouse\\"
+local MOUSE_TC_R, MOUSE_TC_B = 0.9919, 0.8266 -- the drawn part of each 128x256 texture
+-- Hit boxes (x, y from the top left, w, h) of each physical button, right-handed, in frame pixels.
+local MOUSE_BOXES = {
+    L = { 11, 1, 31, 67 },
+    R = { 47, 1, 31, 67 },
+    WHEEL = { 41, 11, 8, 51 },
+    B4 = { 5, 87, 10, 20 },
+    B5 = { 6, 68, 8, 18 },
+}
+local SLOT_ART = { L = "left", R = "right", WHEEL = "wheel", B4 = "b4", B5 = "b5" }
+local BODY_FILL, BODY_EDGE = { 0.13, 0.13, 0.14, 0.95 }, { 0.43, 0.43, 0.45, 1 }
+local CHANNEL_FILL, DECO = { 0.05, 0.05, 0.05, 1 }, { 0.35, 0.35, 0.37, 1 }
+
+local function Flip(t, flip)
+    if flip then t:SetTexCoord(MOUSE_TC_R, 0, 0, MOUSE_TC_B) else t:SetTexCoord(0, MOUSE_TC_R, 0, MOUSE_TC_B) end
+end
+
+local function Layer(mouse, owner, art, layer, sub)
+    local t = owner:CreateTexture(nil, layer, nil, sub)
+    t:SetTexture(MOUSE_MEDIA .. art)
+    t:SetAllPoints(mouse)
+    mouse.layers[#mouse.layers + 1] = t
+    return t
+end
+
+-- Which physical button shows each game button. Left-handed: the picture is mirrored (thumb buttons on
+-- the right). "Swap buttons" (Windows swapped for left hands): the game's Left click is under the index
+-- finger, which the mirror already does; without the swap, Left stays on the left of the picture.
+local function SlotFor(button, db)
+    local lefty = db and db.leftHanded
+    local keep = lefty and not db.swapButtons
+    if button == "LeftButton" then return keep and "R" or "L" end
+    if button == "RightButton" then return keep and "L" or "R" end
+    if button == "MiddleButton" then return "WHEEL" end
+    return button == "Button4" and "B4" or "B5"
+end
+
 function ns:CreateMouse(parent)
     local mouse = CreateFrame("Frame", nil, parent)
     mouse:SetSize(MOUSE_W, MOUSE_H)
-    local half = (MOUSE_W - 2) / 2
-    local shape = {
-        LeftButton = { half, 58, "TOPLEFT", 0, 0 },
-        RightButton = { half, 58, "TOPRIGHT", 0, 0 },
-        MiddleButton = { 16, 32, "TOP", 0, -10 },
-        Button5 = { 10, 22, "TOPLEFT", -11, -66 },
-        Button4 = { 10, 22, "TOPLEFT", -11, -104 }, -- room for 3-line labels between 5 and 4
-    }
-    mouse.body = MakeBox(mouse, MOUSE_W, MOUSE_H - 60)
-    mouse.body:SetPoint("TOPLEFT", 0, -60)
+    mouse.layers = {}
+    mouse.body = Layer(mouse, mouse, "body", "BACKGROUND", 0)
+    mouse.bodyEdge = Layer(mouse, mouse, "body_edge", "BORDER", 0)
+    mouse.channel = Layer(mouse, mouse, "channel", "BORDER", 1)
+    mouse.deco = Layer(mouse, mouse, "deco", "BORDER", 2)
+    mouse.body:SetVertexColor(unpack(BODY_FILL))
+    mouse.bodyEdge:SetVertexColor(unpack(BODY_EDGE))
+    mouse.channel:SetVertexColor(unpack(CHANNEL_FILL))
+    mouse.deco:SetVertexColor(unpack(DECO))
     mouse.parts = {}
     for _, button in ipairs(ns.BUTTONS) do
-        local d = shape[button]
-        local part = MakeBox(mouse, d[1], d[2], "Button")
-        part:SetPoint(d[3], d[4], d[5])
+        local part = CreateFrame("Button", nil, mouse)
         part.button = button
-        if button == "MiddleButton" or button:find("^Button") then part:SetFrameLevel(mouse:GetFrameLevel() + 3) end
+        part:SetFrameLevel(mouse:GetFrameLevel() + (button == "MiddleButton" and 3 or 2))
+        part.fill = Layer(mouse, part, "left", "ARTWORK", 0)
+        part.edgeTex = Layer(mouse, part, "left_edge", "ARTWORK", 1)
+        function part:SetColors(fillColor, edgeColor)
+            self.fill:SetVertexColor(unpack(fillColor))
+            self.edgeTex:SetVertexColor(unpack(edgeColor))
+        end
         if button == "LeftButton" or button == "RightButton" then
-            part.icon = part:CreateTexture(nil, "ARTWORK")
-            part.icon:SetSize(26, 26)
-            part.icon:SetPoint("CENTER", button == "LeftButton" and -6 or 6, 0)
+            part.icon = part:CreateTexture(nil, "OVERLAY")
+            part.icon:SetSize(24, 24)
         end
         part.label = Text(parent, "small", "CENTER")
         part.label:SetWidth(100)
         part:SetScript("OnEnter", function(f) ns.ShowBindingTooltip(f, f.binding) end)
         part:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        part:SetColors(UNLIT, EDGE)
         mouse.parts[button] = part
     end
-    local lp = mouse.parts
-    lp.LeftButton.label:SetPoint("RIGHT", lp.LeftButton, "LEFT", -8, 8)
-    lp.LeftButton.label:SetJustifyH("RIGHT")
-    lp.RightButton.label:SetPoint("LEFT", lp.RightButton, "RIGHT", 8, 8)
-    lp.RightButton.label:SetJustifyH("LEFT")
-    lp.MiddleButton.label:SetPoint("BOTTOM", mouse, "TOP", 0, 4)
-    lp.MiddleButton.label:SetWidth(200) -- centred above the mouse: room for long names
-    lp.Button5.label:SetPoint("RIGHT", lp.Button5, "LEFT", -6, 0)
-    lp.Button5.label:SetJustifyH("RIGHT")
-    lp.Button4.label:SetPoint("RIGHT", lp.Button4, "LEFT", -6, 0)
-    lp.Button4.label:SetJustifyH("RIGHT")
+    ns.ShapeMouse(mouse, self.db)
     return mouse
+end
+
+-- Put each button's art, hit box, icon and label where they belong (right- or left-handed).
+function ns.ShapeMouse(mouse, db)
+    local lefty = db and db.leftHanded and true or false
+    for _, t in ipairs(mouse.layers) do Flip(t, lefty) end
+    for button, part in pairs(mouse.parts) do
+        local slot = SlotFor(button, db)
+        part.slot = slot
+        part.fill:SetTexture(MOUSE_MEDIA .. SLOT_ART[slot])
+        part.edgeTex:SetTexture(MOUSE_MEDIA .. SLOT_ART[slot] .. "_edge")
+        Flip(part.fill, lefty)
+        Flip(part.edgeTex, lefty)
+        local x, y, w, h = unpack(MOUSE_BOXES[slot])
+        if lefty then x = MOUSE_W - x - w end
+        part:ClearAllPoints()
+        part:SetPoint("TOPLEFT", mouse, "TOPLEFT", x, -y)
+        part:SetSize(w, h)
+        local onLeft = x + w / 2 < MOUSE_W / 2
+        part.onLeft = onLeft
+        if part.icon then
+            part.icon:ClearAllPoints()
+            part.icon:SetPoint("CENTER", part, "CENTER", 0, 4)
+        end
+        local label = part.label
+        label:ClearAllPoints()
+        if slot == "WHEEL" then
+            label:SetPoint("BOTTOM", mouse, "TOP", 0, 4)
+            label:SetWidth(200) -- centred above the mouse: room for long names
+            label:SetJustifyH("CENTER")
+        else
+            -- Left / Right labels sit beside the mouse, level with their button (a little high);
+            -- thumb button labels sit beside their button.
+            local big = slot == "L" or slot == "R"
+            local gap = big and 8 or 6
+            -- The thumb buttons sit close together: their labels spread apart (room for 3 lines each).
+            local nudge = big and 8 or (slot == "B5" and 10 or -12)
+            local cy = -(y + h / 2) + nudge
+            if onLeft then
+                label:SetPoint("RIGHT", mouse, "TOPLEFT", (big and 0 or x) - gap, cy)
+                label:SetJustifyH("RIGHT")
+            else
+                label:SetPoint("LEFT", mouse, "TOPLEFT", (big and MOUSE_W or x + w) + gap, cy)
+                label:SetJustifyH("LEFT")
+            end
+            label:SetWidth(100)
+        end
+    end
+end
+
+-- Re-shape every mouse picture (Options: left-handed, swap buttons).
+function ns:ReshapeMice()
+    local p, h = self.panel, self.hoverPopup
+    if p then ns.ShapeMouse(p.mouse, self.db); ns.ShapeMouse(p.keymouse, self.db) end
+    if h and h.mouse then ns.ShapeMouse(h.mouse, self.db) end
+end
+
+function ns:SetLeftHanded(on)
+    self.db.leftHanded = on and true or false
+    self:ReshapeMice()
+    self:UpdatePanel()
+    if self.RefreshOptions then self:RefreshOptions() end
+end
+
+function ns:SetSwapButtons(on)
+    self.db.swapButtons = on and true or false
+    self:ReshapeMice()
+    self:UpdatePanel()
+    if self.RefreshOptions then self:RefreshOptions() end
 end
 
 -- Draw one mouse button. mode: "cast" (blue), "lit" (gold), "unknown" (grey: not in this spec) or nil (empty).
@@ -526,15 +640,40 @@ function ns:CreatePanel()
     for _, m in ipairs(ns.MODS) do
         local k = MakeBox(p.footer, 70, KEY_H)
         k.label = Text(k, nil, "CENTER")
-        k.label:SetPoint("TOP", 0, -3)
+        k.label:SetPoint("TOP", 0, -2)
         k.label:SetText(ns.MOD_LABEL[m])
         k.count = Text(k, "small", "CENTER")
         k.count:SetPoint("BOTTOM", 0, 2)
         p.keys[m] = k
     end
+    -- Keys the game cannot bind, drawn only so the layout looks like the real keyboard.
+    p.keyWin = MakeBox(p.footer, KEY_U, KEY_H)
+    p.keyWin.glyph = {}
+    for i = 0, 1 do
+        for j = 0, 1 do
+            local t = p.keyWin:CreateTexture(nil, "ARTWORK")
+            t:SetSize(5, 5)
+            t:SetPoint("TOPLEFT", p.keyWin, "TOP", -6 + i * 6, -3 - j * 6)
+            t:SetColorTexture(0.45, 0.45, 0.45, 1)
+            p.keyWin.glyph[#p.keyWin.glyph + 1] = t
+        end
+    end
+    p.keyFn = MakeBox(p.footer, KEY_U, KEY_H)
+    p.keyFn.label = Text(p.keyFn, nil, "CENTER")
+    p.keyFn.label:SetPoint("TOP", 0, -2)
+    p.keyFn.label:SetText("fn")
+    for _, k in ipairs({ p.keyWin, p.keyFn }) do
+        k.count = Text(k, "small", "CENTER")
+        k.count:SetPoint("BOTTOM", 0, 2)
+        k.count:SetText("not used")
+        k:SetColors({ 0.05, 0.05, 0.05, 0.8 }, { 0.28, 0.28, 0.28, 1 })
+        if k.label then Color(k.label, GREY45) end
+        Color(k.count, GREY45)
+        k:Hide()
+    end
 
     local mouse = self:CreateMouse(p.footer)
-    mouse:SetPoint("TOP", p.footer, "TOP", 0, -(KEY_H + MIDDLE_ROOM))
+    mouse:SetPoint("TOP", p.footer, "TOP", 0, -(KEYS_H + MIDDLE_ROOM))
     p.mouse, p.parts = mouse, mouse.parts
 
     p.other = Text(p.footer, "small", "LEFT")
@@ -802,7 +941,6 @@ function ns:LayoutPanel(listH)
     end
 end
 
-local function Color(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 
 local function DrawRow(r, b, held, db, ctx)
     r.binding = b
@@ -1029,32 +1167,50 @@ function ns:UpdatePanel()
         return
     end
 
-    -- Modifier keys: lit when held. The small number = casts you get by adding that key.
-    local keyOrder = {}
-    for _, m in ipairs(ns.MODS) do
-        if m ~= "META" or self.usesMeta or (IsMacClient and IsMacClient()) then keyOrder[#keyOrder + 1] = m end
-    end
-    local gap = 6
-    local keyW = math.floor((FOOTER_W - gap * (#keyOrder - 1)) / #keyOrder)
+    -- Modifier keys, laid out like the bottom left of the player's keyboard: Shift on top; under it
+    -- Ctrl, Windows key, Alt (Windows) or fn, Control, Option, Command (Mac). Lit when held; the small
+    -- number = casts you get by adding that key.
+    local mac = ns.IsMac()
+    local row2 = mac and { { "FN", 0.9 }, { "CTRL", 1.1 }, { "ALT", 1.1 }, { "META", 1.3 } }
+        or { { "CTRL", 1.25 }, { "WIN", 1.0 }, { "ALT", 1.25 } }
+    if not mac and self.usesMeta then row2[#row2 + 1] = { "META", 1.25 } end
+    local rowW = -KEY_GAP
+    for _, e in ipairs(row2) do rowW = rowW + math.floor(e[2] * KEY_U) + KEY_GAP end
+    local x0 = math.floor((FOOTER_W - rowW) / 2)
     for _, k in pairs(p.keys) do k:Hide() end
-    for i, m in ipairs(keyOrder) do
-        local k = p.keys[m]
-        k:SetWidth(keyW)
+    p.keyWin:Hide()
+    p.keyFn:Hide()
+    local function Place(k, x, y, w)
+        k:SetWidth(w)
         k:ClearAllPoints()
-        k:SetPoint("TOPLEFT", p.footer, "TOPLEFT", (i - 1) * (keyW + gap), -8)
-        if held[m] then
-            k:SetColors(LIT, EDGE_LIT)
-            Color(k.label, WHITE)
-            k.count:SetText("held")
-            Color(k.count, WHITE)
-        else
-            k:SetColors(UNLIT, EDGE)
-            Color(k.label, GOLD)
-            local n = self:CountWithExtra(m, held)
-            k.count:SetText(n > 0 and ("+" .. n .. " cast" .. (n == 1 and "" or "s")) or "-")
-            Color(k.count, n > 0 and GREY80 or GREY40)
-        end
+        k:SetPoint("TOPLEFT", p.footer, "TOPLEFT", x, y)
         k:Show()
+    end
+    Place(p.keys.SHIFT, x0, -8, math.floor(2.25 * KEY_U))
+    local x = x0
+    for _, e in ipairs(row2) do
+        local w = math.floor(e[2] * KEY_U)
+        local k = (e[1] == "WIN" and p.keyWin) or (e[1] == "FN" and p.keyFn) or p.keys[e[1]]
+        Place(k, x, -(8 + KEY_H + KEY_GAP), w)
+        x = x + w + KEY_GAP
+    end
+    for _, m in ipairs(ns.MODS) do
+        local k = p.keys[m]
+        if k:IsShown() then
+            k.label:SetText(mac and MAC_LABEL[m] or ns.MOD_LABEL[m])
+            if held[m] then
+                k:SetColors(LIT, EDGE_LIT)
+                Color(k.label, WHITE)
+                k.count:SetText("held")
+                Color(k.count, WHITE)
+            else
+                k:SetColors(UNLIT, EDGE)
+                Color(k.label, GOLD)
+                local n = self:CountWithExtra(m, held)
+                k.count:SetText(n > 0 and ("+" .. n .. " cast" .. (n == 1 and "" or "s")) or "-")
+                Color(k.count, n > 0 and GREY80 or GREY40)
+            end
+        end
     end
 
     self:FillClickMouse(p.mouse, held, true, self.mouseContext)

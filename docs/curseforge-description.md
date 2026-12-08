@@ -59,6 +59,8 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 - Spells you cannot use in your current form or stance show greyed, marked *not usable now*.
 
 ### Fits your screen
+- A gaming mouse picture, and modifier keys laid out like your Windows or Mac keyboard.
+- **Left-handed mode**, with or without swapped mouse buttons.
 - A header like Blizzard's damage meter: pick the view from a menu, and minimize the panel to its header with one click.
 - A header menu puts the keys and mouse at the bottom, top, left or right, or hides them for a list-only view.
 - Separate size settings for the panel and the tooltip.

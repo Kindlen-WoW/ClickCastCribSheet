@@ -173,27 +173,46 @@ function ns:BuildOptions()
     panel.sizeMinus, panel.sizePlus, panel.sizeText = SizeControl(24, -108, "Window size:",
         function() return ns.db.scale end, function(n) ns:SetScale(n) end)
 
+    -- Left-handed mouse picture: mirrored; "Swap buttons" for players who swapped them in Windows.
+    local lefty = NewCheck(panel, "Left-handed mode",
+        "Mirror the mouse picture: the thumb buttons go on the right side.")
+    lefty:SetPoint("TOPLEFT", 220, -98)
+    lefty:SetScript("OnClick", function(self) ns:SetLeftHanded(self:GetChecked()) end)
+    refreshers[#refreshers + 1] = function() lefty:SetChecked(ns.db.leftHanded) end
+    panel.leftyCheck = lefty
+
+    local swap = NewCheck(panel, "Swap buttons",
+        "Turn on if you swapped the mouse buttons in Windows or macOS: the game's Left click is then under your index finger, on the right.")
+    swap:SetPoint("TOPLEFT", 244, -122)
+    swap:SetScript("OnClick", function(self) ns:SetSwapButtons(self:GetChecked()) end)
+    refreshers[#refreshers + 1] = function()
+        swap:SetChecked(ns.db.swapButtons)
+        swap:SetEnabled(ns.db.leftHanded)
+        CheckLabel(swap):SetAlpha(ns.db.leftHanded and 1 or 0.4)
+    end
+    panel.swapCheck = swap
+
     -- Click Cast Crib Sheet tab
-    Header("Click Cast Crib Sheet", -144)
+    Header("Click Cast Crib Sheet", -156)
     local grid = NewCheck(panel, "Show click casts as a grid",
         "Rows: mouse buttons. Columns: no key, Shift, Ctrl, Alt. Casts with two or more keys stay in a list under the grid.")
-    grid:SetPoint("TOPLEFT", 20, -162)
+    grid:SetPoint("TOPLEFT", 20, -174)
     grid:SetScript("OnClick", function(self) ns:SetClickLayout(self:GetChecked() and "grid" or "list") end)
     refreshers[#refreshers + 1] = function() grid:SetChecked(ns.db.clickLayout == "grid") end
     panel.gridCheck = grid
-    panel.sideButtons = SideChoice(-190, "Put the keys and mouse at the (Hidden = list only):",
+    panel.sideButtons = SideChoice(-202, "Put the keys and mouse at the (Hidden = list only):",
         function() return ns.db.footerSide end, function(side) ns:SetFooterSide(side) end)
 
     local hover = NewCheck(panel, "Show a tooltip over unit frames",
         "Point at a party, raid or target frame: a tooltip next to the pointer shows what each mouse button casts there.")
-    hover:SetPoint("TOPLEFT", 20, -236)
+    hover:SetPoint("TOPLEFT", 20, -248)
     hover:SetScript("OnClick", function(self) ns:SetHoverPopup(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function() hover:SetChecked(ns.db.hoverPopup) end
     panel.hoverCheck = hover
 
     local skip = NewCheck(panel, "Only when a button casts something",
         "Hide the tooltip when the keys you hold only give Target and Open Menu. Hold a modifier to see your casts.")
-    skip:SetPoint("TOPLEFT", 44, -262)
+    skip:SetPoint("TOPLEFT", 44, -274)
     skip:SetScript("OnClick", function(self) ns:SetHoverSkipDefaults(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function()
         skip:SetChecked(ns.db.hoverSkipDefaults)
@@ -204,7 +223,7 @@ function ns:BuildOptions()
 
     local textOnly = NewCheck(panel, "Button names only (no mouse picture)",
         "A smaller tooltip: one line per mouse button, such as \"Left: Flash Heal\".")
-    textOnly:SetPoint("TOPLEFT", 44, -288)
+    textOnly:SetPoint("TOPLEFT", 44, -300)
     textOnly:SetScript("OnClick", function(self) ns:SetHoverTextOnly(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function()
         textOnly:SetChecked(ns.db.hoverTextOnly)
@@ -213,30 +232,30 @@ function ns:BuildOptions()
     end
     panel.hoverTextOnlyCheck = textOnly
 
-    panel.hoverMinus, panel.hoverPlus, panel.hoverSizeText = SizeControl(330, -240, "Tooltip size:",
+    panel.hoverMinus, panel.hoverPlus, panel.hoverSizeText = SizeControl(330, -252, "Tooltip size:",
         function() return ns.db.hoverScale end, function(n) ns:SetHoverScale(n) end)
 
     -- Keybinding Crib Sheet tab
-    Header("Keybinding Crib Sheet", -332)
+    Header("Keybinding Crib Sheet", -344)
     local hideBars = NewCheck(panel, "Hide keys shown on visible action bars",
         "Only list keys you cannot see on screen: keys on hidden bars, and keys bound straight to a spell or macro.")
-    hideBars:SetPoint("TOPLEFT", 20, -352)
+    hideBars:SetPoint("TOPLEFT", 20, -364)
     hideBars:SetScript("OnClick", function(self) ns:SetHideVisibleBars(self:GetChecked()) end)
     refreshers[#refreshers + 1] = function() hideBars:SetChecked(ns.db.hideVisibleBars) end
     panel.hideBarsCheck = hideBars
-    panel.keyboardButtons = SideChoice(-384, "Put the keyboard at the (Hidden = list only):",
+    panel.keyboardButtons = SideChoice(-396, "Put the keyboard at the (Hidden = list only):",
         function() return ns.db.keyboardSide end, function(side) ns:SetKeyboardSide(side) end)
 
     -- Characters
-    Header("Show the panel for these characters", -444)
+    Header("Show the panel for these characters", -456)
     local newChars = NewCheck(panel, "Show for new characters",
         "Characters that log in for the first time start with the panel shown.")
-    newChars:SetPoint("TOPLEFT", 20, -464)
+    newChars:SetPoint("TOPLEFT", 20, -476)
     newChars:SetScript("OnClick", function(self) ns.db.newCharShown = self:GetChecked() and true or false end)
     refreshers[#refreshers + 1] = function() newChars:SetChecked(ns.db.newCharShown) end
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 20, -496)
+    scroll:SetPoint("TOPLEFT", 20, -508)
     scroll:SetSize(380, CHAR_ROW_H * MAX_CHAR_ROWS)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(380, 1)

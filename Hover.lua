@@ -66,7 +66,7 @@ function ns:CreateHoverPopup()
     self.hoverPopup = f
     f:SetFrameStrata("TOOLTIP")
     f:SetClampedToScreen(true)
-    f.mouseW, f.mouseH = 108 + 110 + 108 + 16, 28 + 140 + 12
+    f.mouseW, f.mouseH = 108 + 90 + 108 + 16, 28 + 150 + 12
     f:SetSize(f.mouseW, f.mouseH)
     if f.SetBackdrop then
         f:SetBackdrop({

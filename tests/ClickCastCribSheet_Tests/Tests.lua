@@ -481,6 +481,60 @@ test("header: view menu, side button, minimize", function()
     eq(p:GetHeight(), full, "full height back")
 end)
 
+test("gaming mouse: left-handed mode and swap buttons", function()
+    SetProfile()
+    ns:RefreshBindings()
+    ns:TogglePanel(true)
+    ns.db.footerSide = "BOTTOM"
+    ns:SelectView("list")
+    local parts = ns.panel.parts
+    local function X(b) return select(4, parts[b]:GetPoint(1)) end
+    ns:SetLeftHanded(false)
+    ok(X("LeftButton") < X("RightButton"), "right-handed: Left on the left")
+    ok(X("Button4") < X("MiddleButton"), "thumb buttons on the left")
+    ok(parts.Button4.onLeft and parts.LeftButton.onLeft, "labels on the left")
+    ns:SetLeftHanded(true)
+    eq(ns.db.leftHanded, true, "saved")
+    ok(X("Button4") > X("MiddleButton"), "left-handed: thumb buttons on the right")
+    ns:SetSwapButtons(true)
+    ok(X("LeftButton") > X("RightButton"), "swapped: Left click under the index finger (right)")
+    ns:SetSwapButtons(false)
+    ok(X("LeftButton") < X("RightButton"), "not swapped: Left stays on the left")
+    ns:SetSwapButtons(true)
+    ns:SetLeftHanded(false)
+    ok(X("Button4") < X("MiddleButton"), "back to right-handed")
+end)
+
+test("modifier keys follow the Windows or Mac keyboard", function()
+    SetProfile()
+    ns:RefreshBindings()
+    ns:TogglePanel(true)
+    ns.db.footerSide = "BOTTOM"
+    ns:SelectView("list")
+    local p = ns.panel
+    ns.forceMac = false
+    ns:UpdatePanel()
+    ok(p.keyWin:IsShown() and not p.keyFn:IsShown(), "Windows key shown")
+    ok(not p.keys.META:IsShown(), "no Cmd on Windows")
+    local _, _, _, sx, sy = p.keys.SHIFT:GetPoint(1)
+    local _, _, _, cx, cy = p.keys.CTRL:GetPoint(1)
+    ok(sy > cy, "Shift above Ctrl")
+    eq(sx, cx, "Shift starts over Ctrl")
+    local wx = select(4, p.keyWin:GetPoint(1))
+    local ax = select(4, p.keys.ALT:GetPoint(1))
+    ok(cx < wx and wx < ax, "Ctrl, Windows, Alt")
+    ns.forceMac = true
+    ns:UpdatePanel()
+    ok(p.keyFn:IsShown() and not p.keyWin:IsShown(), "fn on Mac")
+    ok(p.keys.META:IsShown(), "Cmd on Mac")
+    eq(p.keys.ALT.label:GetText(), "Opt", "Alt is Option on Mac")
+    local mx = select(4, p.keys.META:GetPoint(1))
+    ax = select(4, p.keys.ALT:GetPoint(1))
+    ok(select(4, p.keyFn:GetPoint(1)) < select(4, p.keys.CTRL:GetPoint(1)) and ax < mx, "fn, Ctrl, Opt, Cmd")
+    ns.forceMac = nil
+    ns:UpdatePanel()
+end)
+
 test("hidden keys and mouse, and window size", function()
     SetProfile()
     ns:RefreshBindings()
@@ -1348,6 +1402,7 @@ local function RunAll()
     for _, t in ipairs(tests) do
         ns.db.clickLayout = "list" -- a failed test must not leave the grid on for the next ones
         ns.db.collapsed = false
+        ns.db.leftHanded, ns.forceMac = false, nil
         local good, err = pcall(t.fn)
         if good then pass = pass + 1; Out("PASS " .. t.name)
         else fail = fail + 1; Out("FAIL " .. t.name .. ": " .. tostring(err)) end
