@@ -1,0 +1,23 @@
+# Upload to CurseForge when a version tag (v0.7.15 etc.) is pushed.
+# Needs the repo secret CF_API_KEY (CurseForge > profile > API Tokens).
+# The project id comes from "## X-Curse-Project-ID" in the TOC.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write # lets the packager attach the zip to a GitHub release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: BigWigsMods/packager@v2

@@ -118,6 +118,7 @@ The changelog heading matches the TOC version.
 1. Check `## Version:` in the TOC matches the changelog heading.
 2. Run the tests.
 3. `tools/package.sh` builds `dist/ClickCastCribSheet-<version>.zip` (the TOC, `*.lua`, `media/`, README, LICENSE).
-4. Upload to CurseForge by hand, or push a tag `vX.Y.Z` for the BigWigs packager (`.pkgmeta`).
+4. Push a tag `vX.Y.Z`: `.github/workflows/release.yml` runs the BigWigs packager (`.pkgmeta`) and uploads to
+   CurseForge project 1859662 (`## X-Curse-Project-ID`, repo secret `CF_API_KEY`). Hand upload still works.
 
 Never push, tag or publish without the user's yes.

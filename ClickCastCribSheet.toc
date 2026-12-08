@@ -4,6 +4,7 @@
 ## Author: Kindlen
 ## Version: 0.7.14
 ## Category-enUS: Action Bars
+## X-Curse-Project-ID: 1859662
 ## SavedVariables: ClickCastCribSheetDB
 ## IconTexture: Interface\AddOns\ClickCastCribSheet\media\icon
 
