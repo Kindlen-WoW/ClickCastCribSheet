@@ -28,7 +28,7 @@ A header like the damage meter, and greyed-out spells you cannot cast now.
 - More space around the grid
 - Keys and mouse sit in the middle on left and right layouts
 - More room between the Button 4 and Button 5 labels
-- Wheel lines under the mouse are centered
+- Wheel lines under the mouse are centered, one line each
 
 ### Fixes
 

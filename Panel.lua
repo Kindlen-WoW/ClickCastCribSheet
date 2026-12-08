@@ -13,7 +13,7 @@ local KEYS_H = 2 * KEY_H + KEY_GAP + 8 -- two rows, like the bottom left of a ke
 local KEY_U = 44 -- one key unit wide
 local MOUSE_W, MOUSE_H = 90, 150 -- the gaming mouse picture (media/mouse, tools/make_mouse.py)
 local MIDDLE_ROOM = 52 -- above the mouse: the middle button label (up to 3 lines: name, cast, key)
-local FOOTER_H = KEYS_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
+local FOOTER_H = KEYS_H + 16 + MOUSE_H + 30 + MIDDLE_ROOM -- 30: room for the Wheel Up / Down lines
 local LIST_W = WIDTH - 2 * PAD
 local FOOTER_W = WIDTH - 2 * PAD
 local GRID_LIST_W = 448 -- grid view: a wider panel
@@ -1281,11 +1281,18 @@ function ns:UpdatePanel()
             extra[#extra + 1] = (ns.BUTTON_LABEL[b.button] or b.button) .. ": " .. b.name
         end
     end
+    -- Wheel keybinds: one line each, Up above Down (like the wheel), so long names do not wrap.
+    local wheel = {}
     for _, r in ipairs(self.mouseRows or {}) do -- wheel and buttons 6+ keybinds
         if r.modKey == key and not r.part then
             local base = select(2, ns.ParseKey(r.key))
-            extra[#extra + 1] = ns.WheelLine(base, ns.KeyText(base) .. ": " .. r.name)
+            local line = ns.WheelLine(base, ns.KeyText(base) .. ": " .. r.name)
+            if base:find("^MOUSEWHEEL") then wheel[base] = line else extra[#extra + 1] = line end
         end
     end
-    p.other:SetText(table.concat(extra, "   "))
+    local lines = {}
+    if wheel.MOUSEWHEELUP then lines[#lines + 1] = wheel.MOUSEWHEELUP end
+    if wheel.MOUSEWHEELDOWN then lines[#lines + 1] = wheel.MOUSEWHEELDOWN end
+    if #extra > 0 then lines[#lines + 1] = table.concat(extra, "   ") end
+    p.other:SetText(table.concat(lines, "\n"))
 end
