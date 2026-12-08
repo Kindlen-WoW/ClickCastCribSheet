@@ -15,7 +15,64 @@ local function SpellOf(b)
         if info.type == ns.TYPE.Macro and GetMacroSpell then return GetMacroSpell(info.actionID) end
         return nil
     end
+    if b.spell then return b.spell end
+    if b.macro and GetMacroSpell then return GetMacroSpell(b.macro) end
     if b.name and not b.name:find(":", 1, true) then return b.name end -- "Macro: x" etc. are not spells
+end
+
+-- Can the player cast this row's spell now? nil = yes (or the game cannot tell),
+-- "spec" = not known (other spec, untrained), "now" = known but not usable now (wrong form, stance...).
+-- Only rows that surely cast a spell are checked: click cast spells and macros, key bindings to a spell
+-- (b.spell) or a macro (b.macro). Lack of mana does not count.
+local function SpellOff(b)
+    local spell
+    if b.info then spell = SpellOf(b) else
+        spell = b.spell or (b.macro and GetMacroSpell and GetMacroSpell(b.macro))
+    end
+    if not spell then return nil end
+    local id = spell
+    if type(spell) == "string" then
+        local api = C_Spell and C_Spell.GetSpellInfo
+        if not api then return nil end
+        local info = api(spell)
+        if not info then return "spec" end -- the game finds spell names only in your spellbook
+        id = info.spellID
+    end
+    if not ns.SpellKnown(id) then return "spec" end
+    local usable = C_Spell and C_Spell.IsSpellUsable
+    if usable then
+        local ok, yes, noMana = pcall(usable, id)
+        if ok and not (issecretvalue and (issecretvalue(yes) or issecretvalue(noMana))) and not yes and not noMana then
+            return "now"
+        end
+    end
+end
+
+-- Mark rows whose spell cannot be cast now (b.unknown, reason in b.off). Returns true if any changed.
+function ns:CheckSpellStates()
+    self.usableDirty = false
+    local changed = false
+    for _, list in ipairs({ self.bindings, self.keyItems }) do
+        for _, b in ipairs(list or {}) do
+            if not b.header and not b.note and not b.otherSpec then
+                local ok, off = pcall(SpellOff, b)
+                off = ok and off or nil
+                if off ~= b.off then changed = true end
+                b.off, b.unknown = off, off and true or nil
+            end
+        end
+    end
+    return changed
+end
+
+-- Forms, stances and spells learned change what can be cast: the poller checks again.
+function ns:SPELL_UPDATE_USABLE() self.usableDirty = true end
+ns.UPDATE_SHAPESHIFT_FORM = ns.SPELL_UPDATE_USABLE
+
+-- Why a row is greyed, for its label.
+function ns.OffText(b)
+    if b.otherSpec then return "other spec" end
+    return b.off == "now" and "not usable now" or "not in this spec"
 end
 
 local function Read(spell)

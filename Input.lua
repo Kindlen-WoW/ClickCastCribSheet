@@ -79,6 +79,30 @@ function ns:InitInputHooks()
     end
     Hook("CameraZoomIn", function() ns.wheelDir = "MOUSEWHEELUP"; Wheel() end)
     Hook("CameraZoomOut", function() ns.wheelDir = "MOUSEWHEELDOWN"; Wheel() end)
+    -- Minimap zoom (often on Shift + wheel): flash the wheel key it is bound to with the held keys.
+    -- Every way to zoom the minimap ends in Minimap:SetZoom, so that is hooked.
+    if Minimap and Minimap.SetZoom and Minimap.GetZoom then
+        local last = Minimap:GetZoom()
+        hooksecurefunc(Minimap, "SetZoom", function(_, zoom)
+            local was = last
+            last = zoom
+            if type(zoom) ~= "number" or type(was) ~= "number" or zoom == was then return end
+            if ns:WheelFired(zoom > was and "MINIMAPZOOMIN" or "MINIMAPZOOMOUT") then Wheel() end
+        end)
+    end
+end
+
+-- A wheel binding ran this command: find the wheel key for it with the held keys. True if found.
+function ns:WheelFired(command)
+    if not GetBindingAction then return false end
+    local prefix = ns.HeldPrefix(self.held or {})
+    for _, base in ipairs({ "MOUSEWHEELUP", "MOUSEWHEELDOWN" }) do
+        if GetBindingAction(prefix .. base) == command then
+            self.wheelDir = base
+            return true
+        end
+    end
+    return false
 end
 
 function ns:WheelFlashing()
@@ -156,6 +180,7 @@ function ns:CreateInputPoller(parent)
             cdSince, ns.cdDirty = 0, false
             changed = true
         end
+        if ns.usableDirty and ns:CheckSpellStates() then changed = true end
         if changed then ns:UpdatePanel() end
     end)
     return f

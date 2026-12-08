@@ -177,7 +177,7 @@ function ns:HoverLines(held)
             local label = ns.BUTTON_LABEL[button]
             local line
             if b.unknown then
-                line = "|cff808080" .. label .. ": " .. b.name .. " (not in this spec)|r"
+                line = "|cff808080" .. label .. ": " .. b.name .. " (" .. ns.OffText(b) .. ")|r"
             elseif self.casting then
                 line = "|cff99ccff" .. label .. ":|r |cff99ccff" .. b.name .. "|r"
             else

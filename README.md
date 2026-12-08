@@ -63,6 +63,8 @@ Target and Open Menu: hold a modifier and it appears with your casts.
 - If the game swaps the whole click cast list when you change spec, the addon remembers each spec's list.
   The other spec's casts show greyed under _Other spec_. Log in to each spec once to fill it in.
 - "Not in this spec" means "not known right now": an untrained spell looks the same.
+- Key bindings to a spell you do not know show greyed the same way.
+- A spell you know but cannot use now (wrong form or stance) shows greyed, marked _not usable now_.
 
 ## Mouse keybinds
 Key bindings on a mouse button or the wheel (for example Shift + Button 4 = a macro) are listed in a

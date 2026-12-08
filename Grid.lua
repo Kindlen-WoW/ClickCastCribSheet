@@ -180,8 +180,8 @@ function ns:UpdateGrid(held, ctx)
             local b, kr = self:GridCell(button, col.key)
             local state = ns.Classify(COL_MODS[col.key], held)
             -- Click casts fire over unit frames, mouse keybinds in the world.
-            local castLit = state == ns.READY and ctx ~= "world"
-            local keyLit = state == ns.READY and ctx ~= "unit"
+            local castLit = state == ns.READY and ctx ~= "world" and not (b and b.unknown)
+            local keyLit = state == ns.READY and ctx ~= "unit" and not (kr and kr.unknown)
             if self.casting then
                 local hit = (b and self:IsCastingRow(b)) or (kr and self:IsCastingRow(kr))
                 state = hit and ns.CASTING or ns.OUT
@@ -189,7 +189,7 @@ function ns:UpdateGrid(held, ctx)
             end
             cell.binding, cell.cast, cell.keybind = b or kr, b, kr
             local cd = (b and not b.unknown) and self:CooldownTag(b) or ""
-            local kcd = kr and self:CooldownTag(kr) or ""
+            local kcd = (kr and not kr.unknown) and self:CooldownTag(kr) or ""
             -- Top half: the click cast.
             local top, bottom = cell.top, cell.bottom
             top.icon:SetTexture(b and b.icon or nil)
@@ -200,8 +200,9 @@ function ns:UpdateGrid(held, ctx)
             -- Bottom half: the key binding.
             bottom.icon:SetTexture(kr and kr.icon or nil)
             bottom.icon:SetShown(kr ~= nil)
-            if bottom.icon.SetDesaturated then bottom.icon:SetDesaturated(kcd ~= "") end
-            bottom.text:SetText(kr and (ns.DisplayName(kr) .. kcd) or "|cff505050-|r")
+            if bottom.icon.SetDesaturated then bottom.icon:SetDesaturated((kr and (kr.unknown or kcd ~= "")) and true or false) end
+            bottom.text:SetText(not kr and "|cff505050-|r" or kr.unknown and ("|cff808080" .. ns.DisplayName(kr) .. "|r")
+                or (ns.DisplayName(kr) .. kcd))
             Color(bottom.text, keyLit and WHITE or KEY_TEXT)
             top.pressed, bottom.pressed = nil, nil
             Paint(self, top, b, state, castLit, cd ~= "")

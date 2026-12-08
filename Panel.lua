@@ -13,7 +13,8 @@ local MIDDLE_ROOM = 52 -- above the mouse: the middle button label (up to 3 line
 local FOOTER_H = KEY_H + 16 + MOUSE_H + 18 + MIDDLE_ROOM
 local LIST_W = WIDTH - 2 * PAD
 local FOOTER_W = WIDTH - 2 * PAD
-local GRID_LIST_W = 440 -- grid view: a wider panel
+local GRID_LIST_W = 448 -- grid view: a wider panel
+local GRID_PAD = 4 -- grid view: space around the grid
 local TOP = PAD + 26 -- below the tabs
 local BAR_H = 0      -- (was the bottom bar; Options and Edit now live in the gear menu)
 local TAB_W = 136
@@ -312,8 +313,8 @@ function ns:CreatePanel()
     p.offset = 0
     -- Grid view: the grid sits at the top of the list box; the rows start under it (p.rowTop).
     p.grid = self:CreateGrid(p.list)
-    p.grid:SetPoint("TOPLEFT")
-    p.grid:SetPoint("TOPRIGHT")
+    p.grid:SetPoint("TOPLEFT", GRID_PAD, -GRID_PAD)
+    p.grid:SetPoint("TOPRIGHT", -GRID_PAD, -GRID_PAD)
     p.grid:Hide()
     p.rowTop = CreateFrame("Frame", nil, p.list)
     p.rowTop:SetHeight(1)
@@ -608,13 +609,14 @@ function ns:LayoutPanel(listH)
         p:SetSize(WIDTH, TOP + listH + 6 + BAR_H + PAD)
     elseif side == "LEFT" or side == "RIGHT" then
         list:SetWidth(LIST_W)
-        local first, second = list, box
-        if side == "LEFT" then first, second = box, list end
-        first:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -TOP)
-        second:SetPoint("TOPLEFT", first, "TOPRIGHT", PAD, 0)
         local h = math.max(listH, boxH)
+        local boxY = -(TOP + math.floor((h - boxH) / 2)) -- the keys and mouse sit in the middle, top to bottom
+        local leftW = side == "LEFT" and boxW or LIST_W
+        local boxX = side == "LEFT" and PAD or (PAD + LIST_W + PAD)
+        list:SetPoint("TOPLEFT", p, "TOPLEFT", side == "LEFT" and (PAD + boxW + PAD) or PAD, -TOP)
+        box:SetPoint("TOPLEFT", p, "TOPLEFT", boxX, boxY)
         div:SetWidth(1)
-        div:SetPoint("TOPLEFT", first, "TOPRIGHT", PAD / 2, 0)
+        div:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + leftW + PAD / 2, -TOP)
         div:SetHeight(h)
         p:SetSize(PAD + LIST_W + PAD + boxW + PAD, TOP + h + 6 + BAR_H + PAD)
     else
@@ -660,8 +662,8 @@ local function DrawRow(r, b, held, db, ctx)
     r.icon:SetTexture(b.icon)
     r.icon:SetShown(b.icon ~= nil)
     local cd = not b.unknown and ns:CooldownTag(b) or ""
-    r.name:SetText(b.unknown and ("|cff808080" .. b.name .. "|r |cff707070(" .. (b.otherSpec and "other spec"
-        or "not in this spec") .. ")|r") or (ns.DisplayName(b) .. cd))
+    r.name:SetText(b.unknown and ("|cff808080" .. ns.DisplayName(b) .. "|r |cff707070(" .. ns.OffText(b) .. ")|r")
+        or (ns.DisplayName(b) .. cd))
     if r.icon.SetDesaturated then r.icon:SetDesaturated((b.unknown or cd ~= "") and true or false) end
     r.combo:SetText(b.comboText)
     if state == ns.UNKNOWN then
@@ -747,7 +749,9 @@ local function FillByContext(self, mouse, held, ctx)
             if wname then
                 name, icon, mode = wname, wicon, "lit"
                 show = self:MouseKeybindFor(button, held) or (next(held) and self:MouseKeybindFor(button, {})) or b
-                if show and show ~= b then name = name .. self:CooldownTag(show) end
+                if show and show ~= b then
+                    if show.unknown then mode = "unknown" else name = name .. self:CooldownTag(show) end
+                end
                 if b then name = name .. "\n|cff808080Click cast: " .. b.name .. "|r" end
             elseif b then
                 show, name, icon, mode = b, b.name, b.icon, "dim"
@@ -775,14 +779,14 @@ function ns:FillClickMouse(mouse, held, withKeys, ctx)
         end
         local kr = withKeys and self:MouseKeybindFor(button, held) or nil
         local show = b or kr -- nil when the button has nothing
-        local name = show and (show.name .. ((b and b.unknown) and "" or self:CooldownTag(show)))
+        local name = show and (show.name .. (show.unknown and "" or self:CooldownTag(show)))
         if b and kr then
             name = b.name .. (b.unknown and "" or self:CooldownTag(b)) .. "\n|cff99ccffKey: " .. ns.DisplayName(kr) .. "|r"
         elseif kr then
             name = ns.DisplayName(kr) .. " |cff808080(key)|r"
         end
         part.binding = show
-        local mode = show and ((b and b.unknown and "unknown") or (self.casting and "cast") or "lit")
+        local mode = show and ((show.unknown and "unknown") or (self.casting and "cast") or "lit")
         ns.SetMousePart(part, name, show and show.icon, mode)
     end
     self:PaintMousePress(mouse)
@@ -815,7 +819,7 @@ function ns:UpdatePanel()
     local shown = math.min(#list, maxRows)
     local gridH = 0
     p.grid:SetShown(useGrid)
-    if useGrid then gridH = self:UpdateGrid(held, ctx) + (#list > 0 and 6 or 0) end
+    if useGrid then gridH = self:UpdateGrid(held, ctx) + 2 * GRID_PAD + (#list > 0 and 4 or 0) end
     p.rowTop:SetPoint("TOPLEFT", 0, -gridH)
     p.rowTop:SetPoint("TOPRIGHT", 0, -gridH)
     for i, r in ipairs(p.rows) do

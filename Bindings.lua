@@ -228,6 +228,7 @@ function ns:RefreshBindings()
     self.bindings = ns.ReadProfile()
     self:RememberSpecProfile()
     self.otherSpecRows = self:OtherSpecRows()
+    self:CheckSpellStates()
     self.usesMeta = false
     for _, b in ipairs(self.bindings) do
         if b.mods.META then self.usesMeta = true end

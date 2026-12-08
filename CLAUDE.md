@@ -70,7 +70,7 @@ being a macro index, pet action names.
 | `media/` | In-game textures (`icon.tga`, `minimap.tga`), made by `tools/make_logo.py`. Shipped in the zip |
 | `docs/images/` | **Public** screenshots for the README and CurseForge (raw GitHub URLs). `screenshots/` is private, not in git |
 | `art/` | CurseForge logo (`logo.png` 400x400, `logo-1024.png`). Not shipped |
-| `Cooldown.lua` | Spells on cooldown: `ns:CooldownTag(b)` = red "(12s)"; GCD left out; secret values read in pcall |
+| `Cooldown.lua` | Spells on cooldown: `ns:CooldownTag(b)` = red "(12s)"; GCD left out; secret values read in pcall. `CheckSpellStates`: greys rows not known (`off="spec"`) or not usable now (`off="now"`) |
 | `Grid.lua` | Click Cast tab grid view (`db.clickLayout = "grid"`): buttons x None/Shift/Ctrl/Alt; the rest is listed under it |
 | `Tour.lua` | Help tour: gold outline + note box per step (`ns.TOUR_STEPS`), `db.tourSeen` (first install only) |
 | `Options.lua` | Options page: lock, keys+mouse side, per-character show/hide |

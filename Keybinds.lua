@@ -189,12 +189,26 @@ function ns.DescribeCommand(command)
     return BindingName(command)
 end
 
+-- The spell (name or id) or macro (name) a binding command casts, for the "can cast now" check.
+local function CommandSpell(command)
+    local kind, what = (command or ""):match("^(%u+) (.+)$")
+    if kind == "SPELL" then return what end
+    if kind == "MACRO" then return nil, what end
+    local bar, n = BarCommand(command or "")
+    if bar and _G.GetActionInfo then
+        local kindA, id = _G.GetActionInfo(SlotFor(bar, n))
+        if kindA == "spell" then return id end
+        if kindA == "macro" then return nil, id end
+    end
+end
+
 local function KeyRow(key, name, icon, where, command)
     local mods = ns.ParseKey(key)
+    local spell, macro = CommandSpell(command)
     return {
         name = name, icon = icon, key = key, keys = { key }, command = command,
         mods = mods, modKey = ns.ModKey(mods), modCount = ns.ModCount(mods),
-        comboText = ns.KeyText(key), where = where,
+        comboText = ns.KeyText(key), where = where, spell = spell, macro = macro,
     }
 end
 
@@ -320,6 +334,7 @@ function ns:RefreshKeybinds()
     local items, _, _, _, mouse = self:ReadKeybinds()
     self.keyItems, self.mouseRows = items, mouse
     self.keysDirty = false
+    self:CheckSpellStates()
     if self.UpdatePanel then self:UpdatePanel() end
 end
 

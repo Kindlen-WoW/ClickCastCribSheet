@@ -55,7 +55,8 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 - A spell on cooldown shows a grey icon and the time left, such as *(12s)*.
 
 ### Dual spec
-- Click casts for spells you do not know right now show greyed, marked *not in this spec*.
+- Click casts and key bindings for spells you do not know right now show greyed, marked *not in this spec*.
+- Spells you cannot use in your current form or stance show greyed, marked *not usable now*.
 
 ### Fits your screen
 - Put the keys and mouse at the bottom, top, left or right, or hide them for a list-only view.

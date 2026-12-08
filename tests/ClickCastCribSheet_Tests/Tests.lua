@@ -637,6 +637,72 @@ test("spells on cooldown show the time left", function()
     eq(ns:CooldownLeft({ name = "Not A Spell" }), nil, "no spell")
 end)
 
+test("spells you cannot cast now are greyed (other spec, wrong form)", function()
+    SetProfile()
+    SetKeys()
+    fake.binds["BUTTON5"] = "SPELL Water Shield" -- another spec's spell, bound by an addon
+    fake.binds["SHIFT-F"] = "SPELL Flash Heal"
+    local usable = { [2061] = true, [17] = true, [527] = true, [2006] = true } -- 139 Renew: wrong form
+    C_Spell.GetSpellInfo = function(name)
+        for id, n in pairs(SPELLS) do if n == name then return { spellID = id, name = n } end end
+    end
+    C_Spell.IsSpellUsable = function(id) return usable[id] or false, false end
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    local water = FindRow(ns.keyItems, function(r) return r.name == "Water Shield" end)
+    ok(water and water.unknown and water.off == "spec", "unknown key spell greyed")
+    local flash = FindRow(ns.keyItems, function(r) return r.name == "Flash Heal" end)
+    ok(flash and not flash.unknown, "known key spell normal")
+    local renew = FindRow(ns.bindings, function(b) return b.info.actionID == 139 end)
+    ok(renew.unknown and renew.off == "now", "click cast not usable now")
+    eq(ns.OffText(renew), "not usable now", "reason text")
+    ns:TogglePanel(true)
+    ns:SelectTab("clicks")
+    Hold()
+    local p = ns.panel
+    local row
+    for _, r in ipairs(p.rows) do if r:IsShown() and r.binding == water then row = r end end
+    ok(row and row.name:GetText():find("not in this spec", 1, true), "row says why")
+    ns:SetClickLayout("grid")
+    ns.mouseContext = "world"
+    ns:UpdatePanel()
+    local cell = p.grid.cells[5][1] -- Button 5, no modifier
+    ok(cell.key:GetText():find("Water Shield", 1, true) and cell.key:GetText():find("|cff808080", 1, true), "grid key half grey")
+    -- A form change makes it usable: the poller sees the event and redraws.
+    usable[139] = true
+    ns:SPELL_UPDATE_USABLE()
+    ok(ns.usableDirty, "event marks a check")
+    ok(ns:CheckSpellStates(), "state changed")
+    ok(not renew.unknown, "renew usable again")
+    ns.mouseContext = nil
+    ns:SetClickLayout("list")
+    C_Spell.GetSpellInfo, C_Spell.IsSpellUsable = nil, nil
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    ok(not FindRow(ns.bindings, function(b) return b.off == "now" end), "no usable check without the API")
+end)
+
+test("minimap zoom on Shift + wheel flashes the wheel key", function()
+    if not (Minimap and Minimap.SetZoom and Minimap.GetZoom) then return end
+    SetKeys()
+    fake.binds["SHIFT-MOUSEWHEELUP"] = "MINIMAPZOOMIN"
+    fake.binds["SHIFT-MOUSEWHEELDOWN"] = "MINIMAPZOOMOUT"
+    ns:TogglePanel(true)
+    Hold("SHIFT")
+    ns.wheelUntil, ns.wheelDir = 0, nil
+    Minimap:SetZoom(0)
+    Minimap:SetZoom(1)
+    eq(ns.wheelDir, "MOUSEWHEELUP", "zoom in = wheel up")
+    ok(ns:WheelFlashing(), "flashing")
+    Minimap:SetZoom(0)
+    eq(ns.wheelDir, "MOUSEWHEELDOWN", "zoom out = wheel down")
+    Hold()
+    ns.wheelUntil, ns.wheelDir = 0, nil
+    Minimap:SetZoom(1)
+    eq(ns.wheelDir, nil, "no flash without the bound keys")
+    Minimap:SetZoom(0)
+end)
+
 test("Click Casting opens the spell window on its Spellbook tab", function()
     local f = { tab = 1, talentTabID = 1, spellBookTabID = 2 }
     function f:GetTab() return self.tab end

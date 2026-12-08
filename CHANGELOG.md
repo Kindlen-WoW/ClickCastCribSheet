@@ -2,11 +2,19 @@
 
 ## [0.7.15]
 
-A clearer description of what the addon does.
+Greyed-out spells you cannot cast now, and small layout fixes.
+
+### New
+
+- Key bindings for spells you do not know now show greyed
+- Spells not usable now (wrong form or stance) show greyed
+- Minimap zoom on Shift + wheel lights up the wheel
 
 ### Changes
 
 - New addon list and CurseForge description
+- More space around the grid
+- Keys and mouse sit in the middle on left and right layouts
 
 ## [0.7.14]
 
