@@ -2,7 +2,7 @@
 ## Title: |cff66ccffClick Cast Crib Sheet|r
 ## Notes: Opens the click cast and key binding setup, then shows live what each click and key will do.
 ## Author: Kindlen
-## Version: 0.7.15
+## Version: 0.8.1
 ## Category-enUS: Action Bars
 ## X-Curse-Project-ID: 1859662
 ## SavedVariables: ClickCastCribSheetDB
