@@ -22,6 +22,7 @@ local TOP = PAD + 26 -- below the header
 local COLLAPSED_H = TOP - 2 -- minimized: the header only
 local BAR_H = 0      -- (was the bottom bar; Options and Edit now live in the gear menu)
 local VIEW_W = 168 -- the view menu button
+local VIEW_W_GRID = 230 -- the view menu button on the (wider) grid views: longer names
 local HEADER_BTN = 18 -- minimize and close buttons
 local HEADER_Y = -(PAD - 2 + 11) -- middle of the header row
 -- Blizzard's gear button art (the damage meter's settings button). Fallback: the old options icon.
@@ -32,11 +33,13 @@ local GEAR = {
     open = "common-dropdown-a-button-settings-open-shadowless",
 }
 ns.FOOTER_SIDES = { "BOTTOM", "TOP", "LEFT", "RIGHT", "ONLY", "NONE" } -- NONE = list only; ONLY = no list
--- The views in the header menu. "list" and "grid" are the Click Cast tab (db.tab = "clicks") with that
--- db.clickLayout; "keys" is the Keybinding tab. The saved fields stay the same as before views.
+-- The views in the header menu. "list", "grid" and "gridcast" are the Click Cast tab (db.tab = "clicks"):
+-- db.clickLayout, and for the grids db.gridClickOnly (gridcast = click casts only). "keys" is the
+-- Keybinding tab. The saved fields stay the same as before views.
 ns.VIEWS = {
     { key = "list", label = "Click Casts: List" },
-    { key = "grid", label = "Click Casts: Grid" },
+    { key = "grid", label = "Click Casts: Grid - Full" },
+    { key = "gridcast", label = "Click Casts: Grid - Cast only" },
     { key = "keys", label = "Key Bindings" },
 }
 
@@ -295,6 +298,10 @@ function ns.ShapeMouse(mouse, db)
             end
             label:SetWidth(100)
         end
+        -- The game does not redraw a new justify while the text stays the same: set the text again.
+        local text = label:GetText()
+        label:SetText("")
+        label:SetText(text)
     end
 end
 
@@ -358,16 +365,18 @@ local function HasAtlas(name)
     return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
 end
 
--- The view now shown: "list", "grid" or "keys".
+-- The view now shown: "list", "grid", "gridcast" or "keys".
 function ns:CurrentView()
     if self.db.tab == "keys" then return "keys" end
-    return self.db.clickLayout == "grid" and "grid" or "list"
+    if self.db.clickLayout ~= "grid" then return "list" end
+    return self.db.gridClickOnly and "gridcast" or "grid"
 end
 
 function ns:SelectView(view)
     if view == "keys" then return self:SelectTab("keys") end
-    if view ~= "list" and view ~= "grid" then return end
-    self.db.clickLayout = view
+    if view ~= "list" and view ~= "grid" and view ~= "gridcast" then return end
+    self.db.clickLayout = view == "list" and "list" or "grid"
+    if view ~= "list" then self.db.gridClickOnly = view == "gridcast" end
     self:SelectTab("clicks")
     if self.RefreshOptions then self:RefreshOptions() end
 end
@@ -556,6 +565,21 @@ local function MakeGear(p)
     return g
 end
 
+-- Drag from anywhere: frames that catch the mouse (rows, grid cells, mouse picture, key caps, the spec
+-- text) pass a left-drag on to the panel. Frames with a left-click (header buttons) are left out.
+local function DragThrough(p, frame)
+    for _, child in ipairs({ frame:GetChildren() }) do
+        local clicks = child.GetScript and child:HasScript("OnClick") and child:GetScript("OnClick")
+        if child.RegisterForDrag and (child.dragThrough or not clicks) then
+            child:RegisterForDrag("LeftButton")
+            child:SetScript("OnDragStart", function() p:GetScript("OnDragStart")(p) end)
+            child:SetScript("OnDragStop", function() p:GetScript("OnDragStop")(p) end)
+        end
+        if not clicks or child.dragThrough then DragThrough(p, child) end
+    end
+end
+ns.DragThrough = DragThrough
+
 function ns:CreatePanel()
     if self.panel then return self.panel end
     local p = CreateFrame("Frame", "ClickCastCribSheetPanel", UIParent, BackdropTemplateMixin and "BackdropTemplate")
@@ -619,6 +643,7 @@ function ns:CreatePanel()
         GameTooltip:SetOwner(f, "ANCHOR_TOP")
         GameTooltip:SetText("Spec " .. tostring(group) .. " of " .. n .. (name and (": " .. name) or ""))
         GameTooltip:AddLine("Click casts for spells you do not know in this spec are greyed.", 1, 1, 1, true)
+        if not ns.db.locked then GameTooltip:AddLine("Drag to move the panel.", 0.7, 0.7, 0.7) end
         GameTooltip:Show()
     end)
     p.spec:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -652,6 +677,7 @@ function ns:CreatePanel()
         r:SetPoint("TOPLEFT", p.rowTop, "TOPLEFT", 0, -((i - 1) * ROW_H))
         r:SetPoint("TOPRIGHT", p.rowTop, "TOPRIGHT", 0, -((i - 1) * ROW_H))
         r:RegisterForClicks("RightButtonUp")
+        r.dragThrough = true -- right-click only, so a left-drag moves the panel
         r.bg = r:CreateTexture(nil, "BACKGROUND")
         r.bg:SetAllPoints()
         r.icon = r:CreateTexture(nil, "ARTWORK")
@@ -749,6 +775,7 @@ function ns:CreatePanel()
         ns:RefreshBindings()
         ns:RefreshKeybinds() -- both tabs show mouse keybinds
     end)
+    DragThrough(p, p)
     self:ApplyPanelSettings()
     return p
 end
@@ -1134,7 +1161,7 @@ function ns:FillClickMouse(mouse, held, withKeys, ctx)
         local show = b or kr -- nil when the button has nothing
         local name = show and (show.name .. (show.unknown and "" or self:CooldownTag(show)))
         if b and kr then
-            name = b.name .. (b.unknown and "" or self:CooldownTag(b)) .. "\n|cff99ccffKey: " .. ns.DisplayName(kr) .. "|r"
+            name = b.name .. (b.unknown and "" or self:CooldownTag(b)) .. "\n|cff808080Key: " .. ns.DisplayName(kr) .. "|r"
         elseif kr then
             name = ns.DisplayName(kr) .. " |cff808080(key)|r"
         end
@@ -1159,6 +1186,9 @@ function ns:UpdatePanel()
     -- Header
     local view = self:CurrentView()
     for _, v in ipairs(ns.VIEWS) do if v.key == view then p.view.text:SetText(v.label) end end
+    p.view:SetWidth(useGrid and VIEW_W_GRID or VIEW_W)
+    -- No list shown: List or Grid makes no difference, so the title says only "Click Casts".
+    if view ~= "keys" and self.db[SideField(self)] == "ONLY" then p.view.text:SetText("Click Casts") end
     local group, nGroups, specName, specIcon = ns.SpecInfo()
     p.spec:SetShown(nGroups > 1 and group ~= nil)
     if nGroups > 1 and group then

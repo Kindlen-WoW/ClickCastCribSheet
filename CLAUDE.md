@@ -120,6 +120,15 @@ a letter, raised once per batch handed to the user: `0.8.1a`, `0.8.1b`, ... Chan
 `## [0.8.1b]` heading. To publish: change the TOC to the next real number (`0.8.2`), merge the letter entries
 into one `## [0.8.2]` entry, rebuild; the user tests that build, then says "push + tag". Only real numbers get tags.
 
+## Install on the user's PC (for testing)
+
+When the user asks for the install command, tell them all of this:
+1. The script `install-local.ps1` is in the `ccc` folder in their Windows user folder.
+2. Open a **local** terminal in VS Code: `Ctrl+Shift+P` -> `Terminal: Create New Integrated Terminal (Local)`.
+   A normal new terminal runs on this Linux machine over Remote-SSH, where there is no PowerShell.
+3. In the `ccc` folder, run: `powershell -ExecutionPolicy Bypass -File install-local.ps1`
+4. Type `/reload` in the game (restart the game if the `.toc` changed).
+
 ## Releases
 
 1. Check `## Version:` in the TOC matches the changelog heading.

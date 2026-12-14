@@ -6,7 +6,7 @@ local _, ns = ...
 
 ns.GRID_COLS = { { key = "", label = "None" }, { key = "SHIFT-", label = "Shift" },
     { key = "CTRL-", label = "Ctrl" }, { key = "ALT-", label = "Alt" } }
-ns.GRID_ROWS = { "LeftButton", "MiddleButton", "RightButton", "Button4", "Button5", "MOUSEWHEELDOWN", "MOUSEWHEELUP" }
+ns.GRID_ROWS = { "LeftButton", "MiddleButton", "RightButton", "Button4", "Button5", "MOUSEWHEELUP", "MOUSEWHEELDOWN" }
 local defaultRows = {} -- button -> the game's own world action row (Left, Right)
 local ROW_LABEL = { MOUSEWHEELDOWN = "Wheel Down", MOUSEWHEELUP = "Wheel Up" }
 
@@ -34,7 +34,31 @@ local IN_GRID_COL, IN_GRID_ROW = {}, {}
 for _, c in ipairs(ns.GRID_COLS) do IN_GRID_COL[c.key] = true end
 for _, b in ipairs(ns.GRID_ROWS) do IN_GRID_ROW[b] = true end
 
-function ns.GridHeight() return HEAD_H + #ns.GRID_ROWS * (CELL_H + ROW_GAP) end
+-- db.gridClickOnly: the grid shows click casts only (one-part cells); rows with no click cast are left out.
+local function ClickOnly(self) return self.db and self.db.gridClickOnly end
+
+-- Grid rows to show now: all of them, or (click casts only) those with a click cast in some column.
+function ns:GridRowsShown()
+    local shown = {}
+    for r, button in ipairs(ns.GRID_ROWS) do
+        local keep = not ClickOnly(self)
+        if not keep then
+            for _, b in ipairs(self.bindings or {}) do
+                if b.button == button and IN_GRID_COL[b.modKey] then keep = true; break end
+            end
+        end
+        if keep then shown[#shown + 1] = r end
+    end
+    return shown
+end
+
+local function CellH(self) return ClickOnly(self) and HALF_H or CELL_H end
+local function RowGap(self) return ClickOnly(self) and GAP or ROW_GAP end
+
+function ns.GridHeight()
+    local self = ns
+    return HEAD_H + #self:GridRowsShown() * (CellH(self) + RowGap(self))
+end
 
 -- The click cast and the mouse keybind for one cell (either can be nil).
 function ns:GridCell(button, modKey)
@@ -74,7 +98,7 @@ function ns:GridLeftovers()
     end
     section("More click casts", casts)
     section("Other spec", other)
-    section("More mouse keybinds", keys)
+    if not ClickOnly(self) then section("More mouse keybinds", keys) end
     return items
 end
 
@@ -93,6 +117,7 @@ function ns:CreateGrid(parent)
         local y = -(HEAD_H + (r - 1) * (CELL_H + ROW_GAP))
         local l = T(g, "small", "LEFT")
         l:SetPoint("LEFT", g, "TOPLEFT", 2, y - HALF_H) -- level with the line between the halves
+        l.y = y
         l:SetWidth(LABEL_W - 4)
         l:SetText(ROW_LABEL[button] or ns.BUTTON_LABEL[button])
         g.labels[r] = l
@@ -127,21 +152,40 @@ function ns:CreateGrid(parent)
     return g
 end
 
--- Column widths follow the grid width.
+-- Column widths follow the grid width. Rows: the shown ones, one under the other; cells are one or two
+-- parts high (click casts only, or click cast + key binding).
 function ns.LayoutGrid(g)
     local w = g:GetWidth() or 0
     if w < 1 then return end
+    local self = ns
+    local cellH, rowGap, two = CellH(self), RowGap(self), not ClickOnly(self)
     local colW = math.floor((w - LABEL_W - GAP * #ns.GRID_COLS) / #ns.GRID_COLS)
+    local slot = {}
+    for n, r in ipairs(self:GridRowsShown()) do slot[r] = n end
+    for r in ipairs(ns.GRID_ROWS) do
+        local l, n = g.labels[r], slot[r]
+        l:SetShown(n ~= nil)
+        if n then
+            local y = -(HEAD_H + (n - 1) * (cellH + rowGap))
+            l:ClearAllPoints()
+            l:SetPoint("LEFT", g, "TOPLEFT", 2, y - (two and HALF_H or HALF_H / 2))
+        end
+    end
     for i, h in ipairs(g.heads) do
         local x = LABEL_W + (i - 1) * (colW + GAP)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", x, 0)
         h:SetWidth(colW)
         for r in ipairs(ns.GRID_ROWS) do
-            local cell = g.cells[r][i]
-            cell:ClearAllPoints()
-            cell:SetPoint("TOPLEFT", x, -(HEAD_H + (r - 1) * (CELL_H + ROW_GAP)))
-            cell:SetWidth(colW)
+            local cell, n = g.cells[r][i], slot[r]
+            cell:SetShown(n ~= nil)
+            cell.bottom:SetShown(two)
+            cell:SetHeight(cellH)
+            if n then
+                cell:ClearAllPoints()
+                cell:SetPoint("TOPLEFT", x, -(HEAD_H + (n - 1) * (cellH + rowGap)))
+                cell:SetWidth(colW)
+            end
         end
     end
 end
@@ -168,7 +212,13 @@ end
 function ns:UpdateGrid(held, ctx)
     local g = self.panel and self.panel.grid
     if not g then return end
-    if (g.laidW or 0) ~= g:GetWidth() then g.laidW = g:GetWidth(); ns.LayoutGrid(g) end
+    local sig = (self.db.gridClickOnly and "c" or "k") .. table.concat(self:GridRowsShown(), ",")
+    if (g.laidW or 0) ~= g:GetWidth() or g.laidSig ~= sig then
+        g.laidW, g.laidSig = g:GetWidth(), sig
+        g:SetHeight(ns.GridHeight())
+        ns.LayoutGrid(g)
+    end
+    local clickOnly = self.db.gridClickOnly
     local db, C = self.db, ns.COLORS
     local heldKey = ns.ModKey(held)
     for i, c in ipairs(ns.GRID_COLS) do
@@ -178,6 +228,7 @@ function ns:UpdateGrid(held, ctx)
         for i, col in ipairs(ns.GRID_COLS) do
             local cell = g.cells[r][i]
             local b, kr = self:GridCell(button, col.key)
+            if clickOnly then kr = nil end -- key bindings and game defaults are hidden
             local state = ns.Classify(COL_MODS[col.key], held)
             -- Click casts fire over unit frames, mouse keybinds in the world.
             local castLit = state == ns.READY and ctx ~= "world" and not (b and b.unknown)
@@ -238,7 +289,7 @@ function ns:PaintGridPress(g, held, ctx)
                 half = cell.cast and cell.top
             else
                 if not cell.keybind then cell = g.cells[r][1] end
-                half = cell.keybind and cell.bottom
+                half = cell.keybind and cell.bottom:IsShown() and cell.bottom
             end
             if half then
                 cell:SetAlpha(1)

@@ -179,7 +179,7 @@ function ns:HoverLines(held)
             if b.unknown then
                 line = "|cff808080" .. label .. ": " .. b.name .. " (" .. ns.OffText(b) .. ")|r"
             elseif self.casting then
-                line = "|cff99ccff" .. label .. ":|r |cff99ccff" .. b.name .. "|r"
+                line = "|cff99ccff" .. label .. ":|r |cff99ccff" .. b.name .. "|r" .. self:CooldownTag(b)
             else
                 line = "|cffffd100" .. label .. ":|r " .. b.name .. self:CooldownTag(b)
             end

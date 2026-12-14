@@ -81,13 +81,14 @@ ns.TOUR_STEPS = {
           .. "- Over this panel: both show.",
       target = function(p) local m = BoxShown(p.mouse); return m, m end },
     { title = "Views",
-      text = "Click here to pick a view:\n- Click Casts: List\n- Click Casts: Grid\n- Key Bindings: keys that "
+      text = "Click here to pick a view:\n- Click Casts: List\n- Click Casts: Grid - Full (with key bindings)\n- Click Casts: Grid - Cast only\n- Key Bindings: keys that "
           .. "cast spells, macros or items, and keys you changed from the game's default.",
       target = function(p) return p.view, p.view end },
     { title = "Header buttons",
       text = "Arrow: choose where the keys and mouse show (bottom, top, left, right), or hide them.\n\n"
           .. "Gear: Options, edit your click casts or key bindings, and lock or hide the panel.\n\n"
-          .. "- / +: shrink the panel to this header, and back.",
+          .. "- / +: shrink the panel to this header, and back.\n\n"
+          .. "To move the panel, drag it from any place that is not a button.",
       target = function(p) return p.side, p.collapse end },
     { title = "That's it",
       text = "Run this tour again from the gear menu, or type /ccc tour.",

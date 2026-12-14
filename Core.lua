@@ -28,6 +28,7 @@ local DEFAULTS = {
     hoverTextOnly = false,     -- tooltip shows "Left: Flash Heal" lines instead of the mouse picture
     hoverScale = 1.0,          -- size of the mouse pop-up (own setting, apart from the panel)
     clickLayout = "list",      -- Click Cast tab: "list" (one row per cast) or "grid" (buttons x Shift/Ctrl/Alt)
+    gridClickOnly = false,     -- grid view: click casts only (the "Grid - Cast only" view) (no key bindings or game defaults, one-part cells)
     collapsed = false,         -- panel minimized to its header ("-" button)
     leftHanded = false,        -- mouse picture mirrored: thumb buttons on the right
     swapButtons = true,        -- left-handed: the game's Left click is under the index finger (buttons swapped in Windows)
@@ -172,7 +173,7 @@ ns.PLAYER_ENTERING_WORLD = ns.SPELLS_CHANGED
 local HELP = {
     "/ccc - show or hide the panel (for this character)",
     "/ccc options - open the options window",
-    "/ccc list | grid | keys - switch view",
+    "/ccc list | grid | gridcast | keys - switch view",
     "/ccc keydefaults reset - undo every \"this is the default\" fix",
     "/ccc minimap - show or hide the minimap button",
     "/ccc lock - lock or unlock the panel",
@@ -194,7 +195,7 @@ function ns:Slash(msg)
     elseif cmd == "clicks" or cmd == "keys" then
         if not self.panel:IsShown() then self:TogglePanel(true) end
         self:SelectTab(cmd)
-    elseif cmd == "list" or cmd == "grid" then
+    elseif cmd == "list" or cmd == "grid" or cmd == "gridcast" then
         if not self.panel:IsShown() then self:TogglePanel(true) end
         self:SelectView(cmd)
     elseif cmd == "keydefaults" and arg == "reset" then

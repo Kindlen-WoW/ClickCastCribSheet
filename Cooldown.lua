@@ -99,6 +99,15 @@ function ns:ExplainSpell(text)
                         v(C_SpellBook and C_SpellBook.IsSpellKnown, id), v(IsPlayerSpell, id),
                         v(C_SpellBook and C_SpellBook.IsSpellInSpellBook, id), v(C_Spell and C_Spell.IsSpellUsable, id)))
                 end
+                if spell and C_Spell and C_Spell.GetSpellCooldown then
+                    local ok, info = pcall(C_Spell.GetSpellCooldown, spell)
+                    if ok and type(info) == "table" then
+                        local function sv(x) return (issecretvalue and issecretvalue(x)) and "secret" or tostring(x) end
+                        self:Print(string.format("  Cooldown start=%s duration=%s onGCD=%s active=%s  left=%s",
+                            sv(info.startTime), sv(info.duration), sv(info.isOnGCD), sv(info.isActive),
+                            tostring(self:CooldownLeft(b))))
+                    end
+                end
                 if b.key and GetBindingAction then
                     self:Print("  GetBindingAction(" .. b.key .. ") = " .. tostring(GetBindingAction(b.key)))
                 end
@@ -122,15 +131,24 @@ local function Read(spell)
     local api = C_Spell and C_Spell.GetSpellCharges
     local ch = api and api(spell)
     if ch and ch.currentCharges and ch.currentCharges > 0 then return nil end
-    local start, duration, onGCD
+    -- Best: the spell's own cooldown, without the global cooldown (ignoreGCD = true).
+    local dur = C_Spell and C_Spell.GetSpellCooldownDuration
+    local obj = dur and dur(spell, true)
+    if obj and obj.GetRemainingDuration and not (obj.HasSecretValues and obj:HasSecretValues()) then
+        local left = obj:GetRemainingDuration()
+        if type(left) == "number" and left > 0 and (obj:GetTotalDuration() or 0) > GCD then return left end
+        return nil
+    end
+    local start, duration
     if C_Spell and C_Spell.GetSpellCooldown then
         local info = C_Spell.GetSpellCooldown(spell)
         if not info then return nil end
-        start, duration, onGCD = info.startTime, info.duration, info.isOnGCD
+        start, duration = info.startTime, info.duration
     elseif GetSpellCooldown then
         start, duration = GetSpellCooldown(spell)
     end
-    if onGCD or not start or not duration or duration <= GCD or start <= 0 then return nil end
+    -- isOnGCD is not used: right after a cast it can be true while the spell's own cooldown runs.
+    if not start or not duration or duration <= GCD or start <= 0 then return nil end
     local left = start + duration - GetTime()
     if left > 0 then return left end
 end
@@ -159,6 +177,16 @@ function ns:CooldownTag(b)
     return left and (" |cffff5050(" .. ns.CooldownTime(left) .. ")|r") or ""
 end
 
--- A cooldown started or ended: the poller redraws.
-function ns:SPELL_UPDATE_COOLDOWN() self.cdDirty = true end
-function ns:SPELL_UPDATE_CHARGES() self.cdDirty = true end
+-- A cooldown started or ended: the poller redraws, and keeps redrawing for a few seconds. The game
+-- does not always send an event when the global cooldown ends and the spell's own cooldown shows.
+local WATCH = 3
+function ns:SPELL_UPDATE_COOLDOWN()
+    self.cdDirty = true
+    self.cdWatchUntil = GetTime() + WATCH
+end
+ns.SPELL_UPDATE_CHARGES = ns.SPELL_UPDATE_COOLDOWN
+
+-- Should the poller redraw for cooldowns now?
+function ns:CooldownTicking()
+    return self.cdShown or self.cdDirty or (self.cdWatchUntil ~= nil and GetTime() < self.cdWatchUntil)
+end

@@ -176,7 +176,7 @@ function ns:CreateInputPoller(parent)
         end
         -- Cooldowns count down: redraw twice a second while one is shown, or after a cooldown event.
         cdSince = cdSince + elapsed
-        if (ns.cdShown or ns.cdDirty) and cdSince >= 0.5 then
+        if ns:CooldownTicking() and cdSince >= 0.5 then
             cdSince, ns.cdDirty = 0, false
             changed = true
         end

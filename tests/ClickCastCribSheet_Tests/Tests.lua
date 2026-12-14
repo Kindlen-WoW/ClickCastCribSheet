@@ -287,6 +287,23 @@ test("per-character visibility", function()
     ok(db.chars[ns.charKey], "cannot forget me")
 end)
 
+test("a left-drag anywhere but a button moves the panel", function()
+    local p = ns.panel
+    local moved = 0
+    local old = p:GetScript("OnDragStart")
+    p:SetScript("OnDragStart", function() moved = moved + 1 end)
+    for name, f in pairs({ row = p.rows[1], cell = p.grid.cells[1][1], spec = p.spec,
+                           mouse = p.mouse and p.mouse.parts.LeftButton }) do
+        local drag = f:GetScript("OnDragStart")
+        ok(drag, name .. " passes the drag on")
+        if drag then drag(f) end
+    end
+    ok(moved >= 3, "panel drag started: " .. moved)
+    ok(not p.gear:GetScript("OnDragStart"), "gear keeps its click")
+    ok(not p.close:GetScript("OnDragStart"), "close keeps its click")
+    p:SetScript("OnDragStart", old)
+end)
+
 test("keys and mouse move to each side", function()
     SetProfile()
     ns:RefreshBindings()
@@ -299,6 +316,10 @@ test("keys and mouse move to each side", function()
         else ok(w < 400, side .. " is narrow: " .. w) end
         ok(ns.optionsPanel.sideButtons[side]:GetChecked(), side .. " box checked")
     end
+    local function Label(cb) return (cb.Text or cb.text):GetText() end
+    eq(Label(ns.optionsPanel.sideButtons.ONLY), "Keys and mouse only", "options words match the menu")
+    eq(Label(ns.optionsPanel.sideButtons.NONE), "List only", "options list only")
+    eq(Label(ns.optionsPanel.keyboardButtons.ONLY), "Keyboard and mouse only", "keyboard only words")
     ns:SetFooterSide("NOWHERE")
     eq(ns.db.footerSide, "NONE", "bad side ignored")
     ns:SetFooterSide("BOTTOM")
@@ -428,7 +449,14 @@ test("header: view menu, side button, minimize", function()
     ns:SelectView("grid")
     eq(ns.db.tab, "clicks", "grid is the click tab")
     eq(ns.db.clickLayout, "grid", "grid saved")
-    eq(p.view.text:GetText(), "Click Casts: Grid", "header names the view")
+    eq(p.view.text:GetText(), "Click Casts: Grid - Full", "header names the view")
+    eq(ns.db.gridClickOnly, false, "full grid")
+    ns:SelectView("gridcast")
+    eq(ns:CurrentView(), "gridcast", "cast only grid")
+    eq(ns.db.clickLayout, "grid", "cast only is a grid")
+    eq(ns.db.gridClickOnly, true, "cast only saved")
+    eq(p.view.text:GetText(), "Click Casts: Grid - Cast only", "header names cast only")
+    ns:SelectView("grid")
     eq(p.close:GetWidth(), p.collapse:GetWidth(), "close as big as minimize")
     ok(p.headerBar:IsShown(), "bar under the header")
     ok(p.close:GetScript("OnEnter"), "close has a tooltip")
@@ -441,15 +469,19 @@ test("header: view menu, side button, minimize", function()
     eq(ns:CurrentView(), "list", "list view")
     ns:SelectView("nope")
     eq(ns:CurrentView(), "list", "bad view ignored")
-    -- The view menu lists all three, with the current one picked.
+    -- The view menu lists all four, with the current one picked.
     local picked = {}
     local root = { CreateRadio = function(_, text, isOn, set) picked[#picked + 1] = { text, isOn(), set } end }
     ns:FillViewMenu(root)
-    eq(#picked, 3, "three views")
+    eq(#picked, 4, "four views")
     eq(picked[1][2], true, "list picked")
     picked[2][3]()
     eq(ns:CurrentView(), "grid", "menu picks grid")
+    picked[3][3]()
+    eq(ns:CurrentView(), "gridcast", "menu picks cast only grid")
     ns:SelectView("list")
+    eq(ns.db.gridClickOnly, true, "list keeps the grid choice for later")
+    ns.db.gridClickOnly = false
     -- Header side menu: five places, the current one picked; the icon follows.
     local places = {}
     local menu = { CreateRadio = function(_, text, isOn, set) places[#places + 1] = { text, isOn(), set } end }
@@ -465,6 +497,7 @@ test("header: view menu, side button, minimize", function()
     local wide = p:GetWidth()
     places[5][3]() -- keys and mouse only
     eq(ns.db.footerSide, "ONLY", "only saved")
+    eq(p.view.text:GetText(), "Click Casts", "title without the list")
     ok(not p.list:IsShown() and p.footer:IsShown(), "no list, box shown")
     ok(not p.divider:IsShown(), "no divider")
     ok(p.side.mouseIcon:IsShown() and not p.side.chevron:IsShown(), "mouse icon")
@@ -475,6 +508,7 @@ test("header: view menu, side button, minimize", function()
     places[6][3]() -- list only
     ok(p.list:IsShown(), "list back")
     eq(ns.db.footerSide, "NONE", "menu hides")
+    ok(p.view.text:GetText():find("^Click Casts: "), "view title back: " .. p.view.text:GetText())
     ok(not p.side.chevron:IsShown(), "no chevron while hidden")
     ok(p.side.eye:IsShown() or p.side.minus:IsShown(), "hidden icon")
     ns:SelectView("keys")
@@ -713,9 +747,8 @@ test("grid view: buttons by Shift / Ctrl / Alt", function()
     ns:RefreshBindings()
     ns:RefreshKeybinds()
     local p = ns.panel
-    ns.optionsPanel.gridCheck:SetChecked(true)
-    ns.optionsPanel.gridCheck:GetScript("OnClick")(ns.optionsPanel.gridCheck)
-    eq(ns.db.clickLayout, "grid", "option on")
+    ns:SelectView("grid")
+    eq(ns.db.clickLayout, "grid", "grid on")
     ok(p.grid:IsShown(), "grid shown")
     -- rows: Left, Middle, Right, Button 4, Button 5; columns: None, Shift, Ctrl, Alt
     local cells = p.grid.cells
@@ -750,8 +783,9 @@ test("grid view: buttons by Shift / Ctrl / Alt", function()
     ok(FindRow(items, function(r) return r.button == "MiddleButton" end), "shift+ctrl middle listed")
     ok(FindRow(items, function(r) return r.button == "Button7" end), "button 7 listed")
     ok(not FindRow(items, function(r) return r.mouse and r.name:find("Renew", 1, true) end), "wheel keybind in the grid")
-    ok(cells[6][2].key:GetText():find("Renew", 1, true), "Shift + Wheel Down cell")
-    eq(p.grid.labels[7]:GetText(), "Wheel Up", "wheel up row last")
+    ok(cells[7][2].key:GetText():find("Renew", 1, true), "Shift + Wheel Down cell")
+    eq(p.grid.labels[6]:GetText(), "Wheel Up", "wheel up row above wheel down")
+    eq(p.grid.labels[7]:GetText(), "Wheel Down", "wheel down row last")
     ok(not FindRow(items, function(r) return r.button == "LeftButton" and r.modKey == "SHIFT-" end), "grid casts not repeated")
     ok(p.rows[1]:IsShown() and p.rows[1].binding.header, "list under the grid")
     -- Held keys light the matching column.
@@ -792,6 +826,71 @@ test("spells on cooldown show the time left", function()
     eq(ns.CooldownTime(4000), "2h", "hours")
     -- The real reader never errors, even for unknown names.
     eq(ns:CooldownLeft({ name = "Not A Spell" }), nil, "no spell")
+end)
+
+test("grid: click casts only hides key bindings and empty rows", function()
+    SetProfile()
+    SetKeys()
+    ns:TogglePanel(true)
+    ns:SelectTab("clicks")
+    ns:RefreshBindings()
+    ns:RefreshKeybinds()
+    ns:SelectView("grid")
+    local p, g = ns.panel, ns.panel.grid
+    local tall = g:GetHeight()
+    ns:SelectView("gridcast")
+    eq(ns.db.gridClickOnly, true, "saved")
+    ok(g:GetHeight() < tall, "grid is shorter: " .. g:GetHeight() .. " < " .. tall)
+    ok(not g.cells[1][1].bottom:IsShown(), "no key half")
+    ok(g.cells[1][1]:IsShown(), "left row kept (has click casts)")
+    eq(g.cells[1][1].keybind, nil, "no game default")
+    eq(g.cells[1][2].binding.name, "Flash Heal", "click cast still there")
+    ok(not g.cells[7][1]:IsShown() and not g.labels[7]:IsShown(), "wheel row with no click cast left out")
+    for _, b in ipairs(ns:GridLeftovers()) do
+        ok(b.name ~= "More mouse keybinds", "no leftover key bindings section")
+    end
+    ok(not ns.optionsPanel.gridClickOnlyCheck, "no grid check box in Options")
+    ns:SelectView("grid")
+    eq(ns.db.gridClickOnly, false, "full grid turns it off")
+    ok(g.cells[1][1].bottom:IsShown() and g.cells[7][1]:IsShown(), "both parts and all rows back")
+    eq(g:GetHeight(), tall, "full height again")
+    ns:SetClickLayout("list")
+end)
+
+test("a cooldown shows during the global cooldown and keeps ticking", function()
+    local saved = { C_Spell.GetSpellCooldown, C_Spell.GetSpellCooldownDuration, C_Spell.GetSpellCharges }
+    local now = GetTime()
+    C_Spell.GetSpellCharges = function() return nil end
+    C_Spell.GetSpellCooldownDuration = nil
+    C_Spell.GetSpellCooldown = function()
+        return { startTime = now, duration = 6, isOnGCD = true, isActive = true, isEnabled = true, modRate = 1 }
+    end
+    local b = { info = { type = ns.TYPE.Spell, actionID = 61295 }, name = "Riptide" }
+    local left = ns:CooldownLeft(b)
+    ok(left and left > 5, "own cooldown shown while on the GCD: " .. tostring(left))
+    C_Spell.GetSpellCooldown = function()
+        return { startTime = now, duration = 1.5, isOnGCD = true, isActive = true, isEnabled = true, modRate = 1 }
+    end
+    eq(ns:CooldownLeft(b), nil, "global cooldown alone is not shown")
+    -- The duration object (ignore the GCD) wins when the game has it.
+    C_Spell.GetSpellCooldownDuration = function(_, ignoreGCD)
+        ok(ignoreGCD, "asks without the GCD")
+        return { HasSecretValues = function() return false end, GetRemainingDuration = function() return 4.2 end,
+                 GetTotalDuration = function() return 6 end }
+    end
+    eq(ns:CooldownLeft(b), 4.2, "duration object")
+    C_Spell.GetSpellCooldownDuration = function()
+        return { HasSecretValues = function() return true end }
+    end
+    eq(ns:CooldownLeft(b), nil, "secret: nothing shown")
+    C_Spell.GetSpellCooldown, C_Spell.GetSpellCooldownDuration, C_Spell.GetSpellCharges = saved[1], saved[2], saved[3]
+    -- After a cooldown event the poller keeps redrawing for a while.
+    ns.cdShown, ns.cdDirty, ns.cdWatchUntil = false, false, nil
+    ok(not ns:CooldownTicking(), "idle")
+    ns:SPELL_UPDATE_COOLDOWN()
+    ns.cdDirty = false
+    ok(ns:CooldownTicking(), "still watching after the event")
+    ns.cdWatchUntil = nil
 end)
 
 test("spells you cannot cast now are greyed (other spec, wrong form)", function()

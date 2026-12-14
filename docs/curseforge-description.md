@@ -37,7 +37,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 
 ### Two ways to see your click casts
 - **List:** one row per cast, with a mouse picture that shows what each button does right now.
-- **Grid:** mouse buttons and the wheel down the side, None / Shift / Ctrl / Alt across. Each cell shows the click cast on top and the key binding under it, so empty slots are easy to spot.
+- **Grid:** mouse buttons and the wheel down the side, None / Shift / Ctrl / Alt across. Each cell shows the click cast on top and the key binding under it, so empty slots are easy to spot. Or pick _Grid - Cast only_ for a short grid with one row per button.
 
 ### Key bindings too
 - Every key that casts a **spell, macro or item**, from direct bindings and action bar keys.
@@ -74,7 +74,7 @@ Built for **WoW Forever**. It never casts anything, so it is safe in combat.
 | `/ccc` | Show or hide the panel |
 | `/ccc options` | Settings |
 | `/ccc edit` | Open the game's Click Casting window |
-| `/ccc list`, `/ccc grid`, `/ccc keys` | Switch view |
+| `/ccc list`, `/ccc grid`, `/ccc gridcast`, `/ccc keys` | Switch view |
 | `/ccc minimap` | Show or hide the minimap button |
 | `/ccc dump` | Print the current list in chat |
 | `/ccc tour` | Show the help tour |

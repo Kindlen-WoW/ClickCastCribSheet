@@ -38,10 +38,13 @@ A short tour outlines each part of the panel in gold and explains it, with Back 
 It shows once on a first install. Run it any time: gear menu > _Help Tour_, or `/ccc tour`.
 
 ## Grid view
-Options > _Show click casts as a grid_. Rows are the mouse buttons (Left, Middle, Right, Button 4, Button 5) and the wheel (down, up).
+View menu > _Click Casts: Grid - Full_. Rows are the mouse buttons (Left, Middle, Right, Button 4, Button 5) and the wheel (up, down).
 Columns are no key, Shift, Ctrl and Alt. Each cell has two halves: the click cast on top, the mouse
 keybind under it. An empty half shows a dash. The column for the keys you hold lights up. Casts with two or more keys and Button 6 and up
 stay in a list under the grid.
+
+_Click Casts: Grid - Cast only_ (view menu) leaves out key bindings and the game's own mouse actions.
+Each cell is then one part high, and rows with no click cast are left out.
 
 ## Cooldowns
 A spell on cooldown shows a grey icon and the time left in red, such as _(12s)_. This shows in the list, the
@@ -109,7 +112,7 @@ When the cast ends, the panel goes back to normal. Instant spells flash for a mo
 
 ## Header
 The header works like Blizzard's damage meter:
-- **View menu** (left, with the down arrow): _Click Casts: List_, _Click Casts: Grid_ or _Key Bindings_.
+- **View menu** (left, with the down arrow): _Click Casts: List_, _Click Casts: Grid - Full_, _Click Casts: Grid - Cast only_ or _Key Bindings_.
   The header shows the view you are on.
 - **Place button**: a menu puts the keys and mouse (or the keyboard) at the _Bottom_, _Top_, _Left_ or _Right_.
   _Keys and mouse only_ hides the list; _List only_ hides the keys and mouse. Its arrow points to where they are,
@@ -123,7 +126,7 @@ The header works like Blizzard's damage meter:
 | Command | What it does |
 |---|---|
 | `/ccc` | Show or hide the panel (for this character) |
-| `/ccc list`, `/ccc grid`, `/ccc keys` | Switch view (`/ccc clicks` = the click cast view you used last) |
+| `/ccc list`, `/ccc grid`, `/ccc gridcast`, `/ccc keys` | Switch view (`/ccc clicks` = the click cast view you used last) |
 | `/ccc keydefaults reset` | Undo every "this is the default" fix |
 | `/ccc minimap` | Show or hide the minimap button |
 | `/ccc options` | Open the options window (same as gear menu > _Options_) |
